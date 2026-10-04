@@ -87,6 +87,14 @@ main{max-width:1280px;margin:0 auto;padding:28px 24px 110px}
 .ipick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;max-height:190px;overflow-y:auto;padding-right:2px}
 .ipick-grid .ic{width:100%;aspect-ratio:1;font-size:17px}
 .acct-list{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.tut-ic{width:72px;height:72px;border-radius:20px;background:var(--bg2);display:grid;place-items:center;font-size:34px;margin:0 auto 18px}
+.tut-body{text-align:center;padding:4px 6px 0}
+.tut-body h3{font-size:19px;margin-bottom:8px}
+.tut-body p{font-size:13.5px;color:var(--mut);line-height:1.55;max-width:380px;margin:0 auto}
+.tut-dots{display:flex;justify-content:center;gap:6px;margin:20px 0 2px}
+.tut-dots span{width:7px;height:7px;border-radius:50%;background:var(--bd);transition:.2s}
+.tut-dots span.on{background:var(--ac);width:18px;border-radius:4px}
+.tut-foot{display:flex;align-items:center;justify-content:space-between;margin-top:20px}
 .ver{text-align:center;font-size:11px;color:var(--mut);margin-top:16px;opacity:.7}
 .btn.row{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:11px 14px}
 .btn.row span{color:var(--mut);font-size:15px}
@@ -295,6 +303,37 @@ function closeMenus(){document.querySelectorAll('.menu').forEach(m=>m.remove());
 function openModal(h){$('#mod').style.maxWidth='';$('#mod').innerHTML=h;$('#ov').classList.add('s');const f=$('#mod input');f&&setTimeout(()=>f.focus(),50)}
 function closeModal(){$('#ov').classList.remove('s')}
 
+/* ---------- First-time tutorial ---------- */
+const TUTORIAL=[
+  {icon:'👋',title:'Welcome to DockHub',body:'Your own dashboard for every bookmark and tool you use — organized, searchable, and synced to this account on any device. Here\'s a quick look around.'},
+  {icon:'🗂️',title:'Organize with categories',body:'Use "+ Add Category" to group your sites — Work, AI Tools, Social and so on. Click a category\'s title to rename it, or its icon to pick from 100+ searchable icons.'},
+  {icon:'🔖',title:'Save a bookmark',body:'Use "+ Add Bookmark", paste a URL, and DockHub fills in a title and logo automatically. Pick a category and give it a nickname if you like.'},
+  {icon:'🖱️',title:'Arrange it your way',body:'Drag any card to reorder it or move it between categories. On a touch screen, use the ⋮ menu or a category\'s ▲▼ buttons instead.'},
+  {icon:'🔎',title:'Find anything fast',body:'Type in the search bar to filter your bookmarks instantly. Press Enter to search the web, or "/" anytime to jump to search.'},
+  {icon:'👤',title:'Your profile menu',body:'Tap your avatar to install DockHub as an app, sign out, or replay this tutorial anytime. Your bookmarks follow you to every device you sign into.'},
+];
+const tutKey=u=>'dockhub_tut_seen_'+(u?u.email:'guest');
+function hasSeenTutorial(u){return !!rd(tutKey(u))}
+function markTutorialSeen(u){wr(tutKey(u),true)}
+function tutorialModal(i){
+  i=Math.max(0,Math.min(TUTORIAL.length-1,i));
+  const t=TUTORIAL[i],last=i===TUTORIAL.length-1;
+  openModal(`<div class="tut-ic">${t.icon}</div><div class="tut-body"><h3>${esc(t.title)}</h3><p>${esc(t.body)}</p></div>
+   <div class="tut-dots">${TUTORIAL.map((_,k)=>`<span class="${k===i?'on':''}"></span>`).join('')}</div>
+   <div class="tut-foot">
+     <button class="btn" id="tskip">${last?'':'Skip'}</button>
+     <div style="display:flex;gap:8px">${i>0?'<button class="btn" id="tprev">Back</button>':''}<button class="btn p" id="tnext">${last?'Get started':'Next'}</button></div>
+   </div>`);
+  $('#tskip').onclick=()=>{markTutorialSeen(S.user);closeModal()};
+  if(i>0)$('#tprev').onclick=()=>tutorialModal(i-1);
+  $('#tnext').onclick=()=>{if(last){markTutorialSeen(S.user);closeModal()}else tutorialModal(i+1)};
+}
+function maybeStartTutorial(isNewAccount){
+  if(hasSeenTutorial(S.user))return;
+  if(!isNewAccount)return; // only auto-run for brand-new accounts; others use "Replay tutorial"
+  setTimeout(()=>tutorialModal(0),500);
+}
+
 function bmModal(catId,edit){
   if(!S.cats.length){catModal();return}
   const b=edit?find(edit.c).items.find(i=>i.id===edit.b):null;
@@ -446,13 +485,17 @@ async function applyUser(u){
   try{
     const {data,error}=await sb.from('user_dashboards').select('categories,dark').eq('user_id',u.id).maybeSingle();
     if(error)throw error;
+    let isNewAccount=false;
     if(data&&data.categories&&data.categories.length){
       S.cats=data.categories;if(typeof data.dark==='boolean')S.dark=data.dark;
     }else{
-      S.cats=cp(DEF);
+      S.cats=cp(DEF);isNewAccount=true;
       await sb.from('user_dashboards').upsert({user_id:u.id,categories:S.cats,dark:S.dark,updated_at:new Date().toISOString()});
     }
     wr(dk(u),{cats:S.cats,dark:S.dark});
+    render();
+    maybeStartTutorial(isNewAccount);
+    return;
   }catch(e){console.error('DockHub: could not load cloud data, using local copy',e);load(u)}
   render()}
 async function refreshFromCloud(){if(!sb||!S.user)return;
@@ -529,11 +572,12 @@ $('#user').onclick=()=>{
   if(!S.user)return authModal();
   openModal(`<h3>Your account</h3><div class="prev"><div class="av on" style="width:40px;height:40px">${esc($('#user').textContent)}</div><div><b>${esc(S.user.name)}</b><div style="color:var(--mut);font-size:12px">${esc(S.user.email)} · ${S.user.provider==='google'?'Google':'Email'}</div></div></div>
    <p class="note">Your bookmarks sync to this account across devices.</p>
-   <div class="acct-list">${isStandalone()?'':'<button class="btn row" id="ins">Install app<span>›</span></button>'}${isAdmin()?'<button class="btn row" id="ad">Admin dashboard<span>›</span></button>':''}<button class="btn row" id="dev">About developer<span>›</span></button></div>
+   <div class="acct-list">${isStandalone()?'':'<button class="btn row" id="ins">Install app<span>›</span></button>'}<button class="btn row" id="tut">Replay tutorial<span>›</span></button>${isAdmin()?'<button class="btn row" id="ad">Admin dashboard<span>›</span></button>':''}<button class="btn row" id="dev">About developer<span>›</span></button></div>
    <div class="mf"><button class="btn" data-x>Close</button><button class="btn p" id="so">Sign out</button></div>
    <p class="ver">DockHub v${VERSION}</p>`);
   if(isAdmin())$('#ad').onclick=adminModal;
   if(!isStandalone())$('#ins').onclick=installApp;
+  $('#tut').onclick=()=>tutorialModal(0);
   $('#dev').onclick=()=>window.open(DEV_LINK,'_blank','noopener');
   $('#so').onclick=async()=>{closeModal();await sb.auth.signOut();applyUser(null)};
 };
