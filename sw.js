@@ -1,6 +1,12 @@
 // DockHub service worker: minimal offline cache for the app shell.
-const CACHE = 'dockhub-v1';
-const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'dockhub-v2';
+const SHELL = [
+  './', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
+  './css/base.css', './css/splash.css', './css/gate.css', './css/dragdrop.css',
+  './js/utils.js', './js/config.js', './js/icons.js', './js/state.js', './js/logos.js',
+  './js/render.js', './js/tutorial.js', './js/modals.js', './js/dragdrop.js',
+  './js/admin.js', './js/auth.js', './js/pwa.js', './js/main.js'
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));

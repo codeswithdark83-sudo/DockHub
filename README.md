@@ -6,12 +6,13 @@
 
 **A modern personal bookmark & tools dashboard (startpage) with smooth micro-animations.**
 
-Single file. Zero dependencies. No build step.
+Plain HTML, CSS and JS. Zero dependencies. No build step.
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 ![Responsive](https://img.shields.io/badge/Responsive-Mobile%20%2B%20Desktop-7c8cff)
+![License](https://img.shields.io/badge/License-MIT-green)
 
 [Live Demo](#-live-demo) | [Features](#-features) | [Tech Stack](#-tech-stack) | [Getting Started](#-getting-started) | [About the Developer](#-about-the-developer)
 
@@ -23,7 +24,7 @@ Single file. Zero dependencies. No build step.
 
 ## About
 
-DockHub is a clean, fast startpage for keeping all your favorite websites and tools in one place. Organize links into customizable categories, find anything with instant search, and switch between a polished dark mode and light mode. The whole app lives in one `index.html` file, so you can open it locally or host it anywhere for free.
+DockHub is a clean, fast startpage for keeping all your favorite websites and tools in one place. Organize links into customizable categories, find anything with instant search, and switch between a polished dark mode and light mode. It is plain HTML, CSS and JavaScript with no build step, so you can open it locally or host it anywhere for free.
 
 ## Live Demo
 
@@ -102,14 +103,35 @@ DockHub is a clean, fast startpage for keeping all your favorite websites and to
 
 ```
 dockhub/
-├── index.html    # the entire app (HTML, CSS and JS)
-├── favicon.svg   # DockHub logo
+├── index.html            # page markup only (links the CSS and JS below)
+├── css/
+│   ├── base.css          # theme variables, layout, navbar, cards, modals, mobile layout
+│   ├── splash.css        # welcome splash animation
+│   ├── gate.css          # login gate and auth forms
+│   └── dragdrop.css      # drag-and-drop and move controls
+├── js/                   # plain scripts, loaded in this order
+│   ├── utils.js          # DOM / string / URL helpers
+│   ├── config.js         # version, developer link, Supabase config, admin email
+│   ├── icons.js          # searchable category icon picker
+│   ├── state.js          # app state, default bookmarks, localStorage
+│   ├── logos.js          # built-in brand logos and favicon tiles
+│   ├── render.js         # dashboard renderer, menus, modal helpers
+│   ├── tutorial.js       # first-time user tutorial
+│   ├── modals.js         # add / edit bookmark and category modals
+│   ├── dragdrop.js       # drag-and-drop reordering and event wiring
+│   ├── admin.js          # admin dashboard (users list, CSV export)
+│   ├── auth.js           # Supabase auth, cloud sync, login gate, account modal
+│   ├── pwa.js            # install prompt and service worker registration
+│   └── main.js           # top-level wiring and boot sequence (loaded last)
+├── favicon.svg           # DockHub logo
 ├── icon-192.png / icon-512.png  # app icons for install / home screen
-├── manifest.json # Web App Manifest (PWA)
-├── sw.js         # service worker (offline app-shell caching)
-├── supabase-setup.sql  # database tables, security rules, admin functions
+├── manifest.json         # Web App Manifest (PWA)
+├── sw.js                 # service worker (offline app-shell caching)
+├── supabase-setup.sql    # database tables, security rules, admin functions
 └── README.md
 ```
+
+The scripts are classic (non-module) files that share one global scope, so there is still no build step. Keep the `<script>` order in `index.html` as listed above.
 
 ## Getting Started
 
@@ -132,13 +154,13 @@ npx serve .
 
 ## Customization
 
-- **Default bookmarks:** edit the `DEF` array near the top of the script in `index.html`.
-- **Brand logos:** add entries to the `LOGOS` object (`domain: [background, svgMarkup]`).
-- **Colors and theme:** change the CSS variables under `:root` and `:root[data-theme="light"]`.
-- **Admin email:** change it in `supabase-setup.sql` (the real check) and in the `ADMIN` constant (button visibility only).
-- **Category icons:** add or edit entries in the `ICON_DATA` array (`['emoji','search keywords']`).
-- **App version:** bump the `VERSION` constant near the top of the script; it's shown on the sign-in screen and in the account panel.
-- **Developer link:** change `DEV_LINK` to update where "About developer" points.
+- **Default bookmarks:** edit the `DEF` array in `js/state.js`.
+- **Brand logos:** add entries to the `LOGOS` object in `js/logos.js` (`domain: [background, svgMarkup]`).
+- **Colors and theme:** change the CSS variables under `:root` and `:root[data-theme="light"]` in `css/base.css`.
+- **Admin email:** change it in `supabase-setup.sql` (the real check) and in the `ADMIN` constant in `js/config.js` (button visibility only).
+- **Category icons:** add or edit entries in the `ICON_DATA` array in `js/icons.js` (`['emoji','search keywords']`).
+- **App version:** bump the `VERSION` constant in `js/config.js`; it's shown on the sign-in screen and in the account panel.
+- **Developer link:** change `DEV_LINK` in `js/config.js` to update where "About developer" points.
 
 ## Keyboard Shortcuts
 
@@ -152,7 +174,7 @@ npx serve .
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. Open **SQL Editor**, paste the contents of `supabase-setup.sql` and run it. Change the admin email in the file if you want a different admin.
-3. In **Project Settings > API**, copy the **Project URL** and the **anon public key**, then paste them into `SUPABASE_URL` and `SUPABASE_ANON_KEY` at the top of the script in `index.html`. The anon key is safe to publish because Row Level Security protects the data. Never use the `service_role` key here.
+3. In **Project Settings > API**, copy the **Project URL** and the **anon public key**, then paste them into `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `js/config.js`. The anon key is safe to publish because Row Level Security protects the data. Never use the `service_role` key here.
 4. In **Authentication > Providers > Email**, keep **Confirm email** turned on. The admin check requires a confirmed email.
 5. In **Authentication > URL Configuration**, set the **Site URL** to your deployed address (for example your Vercel URL, or `https://<your-username>.github.io/dockhub/` on GitHub Pages) and add it to **Redirect URLs**.
 6. For Google sign-in, create an OAuth client in Google Cloud Console (type *Web application*), add the callback URL shown in **Authentication > Providers > Google** to its authorized redirect URIs, then paste the client ID and secret into that Supabase page and enable it.
@@ -164,6 +186,8 @@ npx serve .
 - **Install prompt varies by browser.** Only Chromium-based browsers (Chrome, Edge, Samsung Internet) show the automatic install prompt. iOS Safari and Firefox require the manual "Add to Home Screen" steps shown by the Install button.
 - **Hosting:** the Supabase version is meant for GitHub Pages or any normal host. It does not work inside the claude.ai preview, which blocks outside network requests.
 - **No automatic favicon fetching:** browsers block cross-site image requests on some hosts. You can add a favicon service or a small proxy.
+- **Claude-only extra:** the AI icon generator works only inside claude.ai and is hidden in effect elsewhere (the button reports it is unavailable).
+
 ## Roadmap
 
 - [ ] Import and export (JSON / browser bookmarks)
@@ -183,6 +207,10 @@ The same Linktree is one tap away inside the app: profile avatar → **About dev
 ## Contributing
 
 Ideas and improvements are welcome. Fork the repo, create a branch, make your changes and open a pull request.
+
+## License
+
+Released under the [MIT License](https://opensource.org/licenses/MIT). Add a `LICENSE` file to your repository to make it official.
 
 ---
 

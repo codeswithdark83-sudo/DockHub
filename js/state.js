@@ -1,0 +1,17 @@
+/* DockHub: app state, defaults and localStorage persistence */
+
+const B=(t,u)=>({id:uid(),title:t,url:u});
+const DEF=[
+ {id:uid(),name:'Google Suite',icon:'🌐',open:true,items:[B('Gmail','https://mail.google.com'),B('Drive','https://drive.google.com'),B('Calendar','https://calendar.google.com'),B('Docs','https://docs.google.com'),B('YouTube','https://youtube.com')]},
+ {id:uid(),name:'AI Tools',icon:'🤖',open:true,items:[B('Claude','https://claude.ai'),B('ChatGPT','https://chatgpt.com'),B('Gemini','https://gemini.google.com'),B('Perplexity','https://perplexity.ai')]},
+ {id:uid(),name:'Social Media',icon:'💬',open:true,items:[B('X','https://x.com'),B('LinkedIn','https://linkedin.com'),B('Reddit','https://reddit.com'),B('Instagram','https://instagram.com')]},
+ {id:uid(),name:'Work / Dev',icon:'💻',open:true,items:[B('GitHub','https://github.com'),B('Stack Overflow','https://stackoverflow.com'),B('Notion','https://notion.so'),B('Figma','https://figma.com')]}
+];
+const rd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const cp=o=>JSON.parse(JSON.stringify(o));
+let S={cats:cp(DEF),dark:true,user:null},q='';
+const dk=u=>u?'dockhub_u_'+u.email:'dockhub';
+function load(u){S.user=u;const d=rd(dk(u));S.cats=d&&d.cats?d.cats:cp(DEF);if(d&&typeof d.dark==='boolean')S.dark=d.dark}
+const save=()=>{wr(dk(S.user),{cats:S.cats,dark:S.dark});sync()};
+load(null);
