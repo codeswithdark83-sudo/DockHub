@@ -1,31 +1,179 @@
-/* DockHub: main dashboard renderer, menus and modal helpers */
+/* DockHub: main dashboard renderer, SVG UI icons, menus and modal helpers */
 
-function render(){
-  document.documentElement.dataset.theme=S.dark?'dark':'light';
-  $('#theme').textContent=S.dark?'🌙':'☀️';
-  const u=$('#user');u.className='av'+(S.user?' on':'');u.textContent=S.user?S.user.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase():'👤';u.title=S.user?S.user.email:'Sign in';
-  const ql=q.trim().toLowerCase();let html='',shown=0;
-  if(ql)html+=`<button class="web" data-web>🔎 <span>Search the web for <b>“${esc(q.trim())}”</b></span></button>`;
-  S.cats.forEach((c,ci)=>{
-    const its=ql?c.items.filter(i=>(i.title+host(i.url)).toLowerCase().includes(ql)):c.items;
-    if(ql&&!its.length)return;shown++;
-    html+=`<section class="cat ${c.open||ql?'':'closed'}" data-c="${c.id}" draggable="true" style="animation-delay:${ci*60}ms">
-      <div class="ch"><span class="grip" title="Drag to reorder category">⠿</span><button class="ci" data-act="icon" title="Change icon">${c.icon}</button>
-      <div class="ct" contenteditable="true" spellcheck="false" data-act="title">${esc(c.name)}</div>
-      <span class="cnt">${c.items.length}</span>
-      <button class="dots mv" data-act="catup" title="Move category up">▲</button><button class="dots mv" data-act="catdown" title="Move category down">▼</button><button class="dots" data-act="delcat" title="Delete category" style="opacity:.6">🗑</button>
-      <button class="dots o chev" data-act="toggle" style="opacity:1">▾</button></div>
-      <div class="body"><div><div class="items">${its.map((i,k)=>`
-        <a class="card" href="${esc(i.url)}" target="_blank" rel="noopener" draggable="true" data-b="${i.id}" style="animation-delay:${k*40}ms">
-          ${fav(i.title,i.url,i.logo)}<div class="nm">${esc(i.title)}<small>${esc(host(i.url))}</small></div>
-          <button class="dots" data-act="menu" aria-label="Menu">⋮</button></a>`).join('')}
-        <button class="addm" data-act="add">+ Add bookmark</button></div></div></div></section>`;
+const UI_ICONS = {
+  sun: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  user: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>',
+  grip: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
+  up: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>',
+  down: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  chevron: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  dots: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+  edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>',
+  alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>'
+};
+
+let releaseModalTrap = null;
+
+function render() {
+  document.documentElement.dataset.theme = S.dark ? 'dark' : 'light';
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', S.dark ? '#111315' : '#F6F5F0');
+
+  const themeBtn = $('#theme');
+  themeBtn.innerHTML = S.dark ? UI_ICONS.sun : UI_ICONS.moon;
+  themeBtn.setAttribute('aria-label', S.dark ? 'Switch to light theme' : 'Switch to dark theme');
+  themeBtn.title = S.dark ? 'Switch to light theme' : 'Switch to dark theme';
+
+  const u = $('#user');
+  u.className = 'av' + (S.user ? ' on' : '');
+  if (S.user) {
+    u.textContent = S.user.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    u.title = S.user.email;
+    u.setAttribute('aria-label', 'Account menu for ' + S.user.name);
+  } else {
+    u.innerHTML = UI_ICONS.user;
+    u.title = 'Sign in';
+    u.setAttribute('aria-label', 'Sign in or configure sync');
+  }
+
+  const totalBm = S.cats.reduce((acc, c) => acc + c.items.length, 0);
+  const allOpen = S.cats.length > 0 && S.cats.every(c => c.open);
+  const syncLabel = !S.user ? 'Local browser storage'
+    : S.loadingCloud ? 'Loading cloud dock...'
+    : S.syncState === 'syncing' ? 'Syncing...'
+    : S.syncState === 'error' ? 'Sync error'
+    : 'Synced';
+  const syncCls = !S.user ? ''
+    : (S.loadingCloud || S.syncState === 'syncing') ? 'busy'
+    : S.syncState === 'error' ? 'err'
+    : 'ok';
+
+  const ql = q.trim().toLowerCase();
+  let html = '';
+  let shown = 0;
+
+  html += `<div class="dock-bar">
+    <div class="dock-head">
+      <h1 class="dock-title">Personal Dock</h1>
+      <div class="dock-meta">
+        <span>${S.cats.length} ${S.cats.length === 1 ? 'category' : 'categories'} &middot; ${totalBm} ${totalBm === 1 ? 'bookmark' : 'bookmarks'}</span>
+        <span class="sync-pill ${syncCls}"><span class="sync-dot" aria-hidden="true"></span>${esc(syncLabel)}</span>
+      </div>
+    </div>
+    ${S.cats.length ? `<div class="dock-tools">
+      ${!ql && S.cats.length > 1 ? `<div class="jump-list" aria-label="Jump to category">${S.cats.map(c => `<button type="button" class="jump-chip" data-jump="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>` : ''}
+      ${!ql ? `<button type="button" class="btn sm" id="toggleAll">${allOpen ? 'Collapse all' : 'Expand all'}</button>` : ''}
+    </div>` : ''}
+  </div>`;
+
+  if (S.loadingCloud) {
+    html += `<div class="status-banner" role="status"><div class="status-banner-msg"><span>Loading your synced categories and bookmarks from Supabase...</span></div></div>`;
+  }
+
+  if (S.syncError) {
+    html += `<div class="status-banner is-error" role="alert">
+      <div class="status-banner-msg">${UI_ICONS.alert}<span>${esc(S.syncError)}</span></div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn sm" data-act="retry-sync">Retry sync</button>
+        <button type="button" class="btn sm" data-act="dismiss-err">Dismiss</button>
+      </div>
+    </div>`;
+  }
+
+  if (ql) {
+    html += `<button type="button" class="web" data-web>${UI_ICONS.search}<span>Search Google for <b>"${esc(q.trim())}"</b></span></button>`;
+  }
+
+  let gridCards = '';
+  S.cats.forEach((c, ci) => {
+    const its = ql ? c.items.filter(i => (i.title + ' ' + host(i.url)).toLowerCase().includes(ql)) : c.items;
+    if (ql && !its.length) return;
+    shown++;
+    const idxStr = String(ci + 1).padStart(2, '0');
+    const isOpen = !!(c.open || ql);
+    const bodyId = 'cat-body-' + c.id;
+    gridCards += `<section class="cat ${isOpen ? '' : 'closed'}" id="cat-${esc(c.id)}" data-c="${esc(c.id)}" draggable="true">
+      <div class="ch">
+        <span class="cidx" aria-hidden="true">${idxStr}</span>
+        <span class="grip" title="Drag to reorder category" aria-hidden="true">${UI_ICONS.grip}</span>
+        <button type="button" class="ci" data-act="icon" aria-label="Change icon for ${esc(c.name)}" title="Change icon">${renderCatIcon(c.icon)}</button>
+        <h2 class="ct-wrap"><span class="ct" contenteditable="true" role="textbox" aria-label="Rename category ${esc(c.name)}" spellcheck="false" data-act="title">${esc(c.name)}</span></h2>
+        <span class="cnt" aria-label="${c.items.length} bookmarks">${c.items.length}</span>
+        <div class="cat-acts">
+          <button type="button" class="dots mv" data-act="catup" aria-label="Move ${esc(c.name)} up" title="Move category up" ${ci === 0 ? 'disabled' : ''}>${UI_ICONS.up}</button>
+          <button type="button" class="dots mv" data-act="catdown" aria-label="Move ${esc(c.name)} down" title="Move category down" ${ci === S.cats.length - 1 ? 'disabled' : ''}>${UI_ICONS.down}</button>
+          <button type="button" class="dots" data-act="delcat" aria-label="Delete category ${esc(c.name)}" title="Delete category">${UI_ICONS.trash}</button>
+          <button type="button" class="dots o chev" data-act="toggle" aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="${esc(bodyId)}" aria-label="${isOpen ? 'Collapse' : 'Expand'} ${esc(c.name)}" title="Toggle category">${UI_ICONS.chevron}</button>
+        </div>
+      </div>
+      <div class="body" id="${esc(bodyId)}"><div><div class="items">
+        ${its.length ? its.map(i => `
+          <div class="card" draggable="true" data-b="${esc(i.id)}">
+            <a class="card-link" href="${esc(i.url)}" target="_blank" rel="noopener">
+              ${fav(i.title, i.url, i.logo)}
+              <div class="nm">${esc(i.title)}<small>${esc(host(i.url))}</small></div>
+            </a>
+            <button type="button" class="dots" data-act="menu" aria-label="Actions for ${esc(i.title)}" aria-haspopup="menu" aria-expanded="false">${UI_ICONS.dots}</button>
+          </div>`).join('') : '<p class="cat-empty-note">No bookmarks in this category yet.</p>'}
+        <button type="button" class="addm" data-act="add">+ Add bookmark</button>
+      </div></div></div>
+    </section>`;
   });
-  $('#root').innerHTML=(ql?html.split('</button>')[0]+'</button>':'')?'':'';
-  $('#root').innerHTML=(ql?html.match(/<button class="web"[\s\S]*?<\/button>/)[0]:'')+`<div class="grid">${ql?html.replace(/<button class="web"[\s\S]*?<\/button>/,''):html}</div>`+(!S.cats.length?'<div class="empty">No categories yet — add one to get started.</div>':ql&&!shown?'<div class="empty">No bookmarks match. Press Enter to search the web.</div>':'');
+
+  if (gridCards) {
+    html += `<div class="grid">${gridCards}</div>`;
+  } else if (!S.cats.length) {
+    html += `<div class="empty">
+      <h2>Your dock has no categories yet</h2>
+      <p>Create your first category to group websites, tools, and daily links.</p>
+      <button type="button" class="btn p" data-act="newcat">Add your first category</button>
+    </div>`;
+  } else if (ql && !shown) {
+    html += `<div class="empty">
+      <h2>No bookmarks match "${esc(q.trim())}"</h2>
+      <p>Press Enter to search Google, or clear the filter to view all categories.</p>
+      <button type="button" class="btn" data-act="clearq">Clear search</button>
+    </div>`;
+  }
+
+  $('#root').innerHTML = html;
 }
 
-const find=id=>S.cats.find(c=>c.id===id);
-function closeMenus(){document.querySelectorAll('.menu').forEach(m=>m.remove());document.querySelectorAll('.mo').forEach(x=>{x.classList.remove('mo');if(x.classList.contains('card'))x.style.overflow=''});document.querySelectorAll('.dots.o:not(.chev)').forEach(d=>d.classList.remove('o'))}
-function openModal(h){$('#mod').style.maxWidth='';$('#mod').innerHTML=h;$('#ov').classList.add('s');const f=$('#mod input');f&&setTimeout(()=>f.focus(),50)}
-function closeModal(){$('#ov').classList.remove('s')}
+const find = id => S.cats.find(c => c.id === id);
+
+function closeMenus() {
+  document.querySelectorAll('.menu').forEach(m => m.remove());
+  document.querySelectorAll('.mo').forEach(x => {
+    x.classList.remove('mo');
+    if (x.classList.contains('card')) x.style.overflow = '';
+  });
+  document.querySelectorAll('.dots.o:not(.chev)').forEach(d => {
+    d.classList.remove('o');
+    d.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function openModal(h) {
+  if (releaseModalTrap) {
+    releaseModalTrap();
+    releaseModalTrap = null;
+  }
+  const mod = $('#mod');
+  mod.style.maxWidth = '';
+  mod.innerHTML = h;
+  $('#ov').classList.add('s');
+  const firstInput = mod.querySelector('input:not([type="file"])');
+  releaseModalTrap = trapFocus(mod, closeModal, firstInput);
+}
+
+function closeModal() {
+  $('#ov').classList.remove('s');
+  if (releaseModalTrap) {
+    releaseModalTrap();
+    releaseModalTrap = null;
+  }
+}

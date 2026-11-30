@@ -1,9 +1,46 @@
 /* DockHub: login gate and auth forms */
 
-.gate{position:fixed;inset:0;z-index:150;display:none;place-items:center;background:var(--bg);padding:24px;overflow:auto}
-.gate.show{display:grid}
-.gbox{width:100%;max-width:380px;text-align:center;animation:in .4s both}
-.gbox .logo{width:56px;height:56px;margin:0 auto 14px;border-radius:16px}
-.gbox h2{font-size:20px;margin-bottom:6px}
-.gbox p.lead{color:var(--mut);font-size:13px;margin-bottom:20px;line-height:1.5}
-.gbox label,.gbox input{text-align:left}
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: none;
+  place-items: center;
+  background: var(--bg);
+  padding: 24px;
+  overflow: auto;
+}
+
+.gate.show {
+  display: grid;
+}
+
+.gbox {
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+  background: var(--bg2);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-lg);
+  padding: 28px 24px;
+  box-shadow: var(--sh);
+}
+
+.gbox .logo {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: var(--r-md);
+}
+
+.gbox p.lead {
+  color: var(--mut);
+  font-size: 13.5px;
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+
+.gbox label,
+.gbox input {
+  text-align: left;
+}
