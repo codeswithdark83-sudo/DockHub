@@ -1,7 +1,7 @@
 // DockHub service worker: minimal offline cache for the app shell.
-const CACHE = 'dockhub-v5';
+const CACHE = 'dockhub-v6';
 const SHELL = [
-  './', './index.html', './favicon.svg', './manifest.json', './icon-192.png', './icon-512.png',
+  './', './index.html', './favicon.svg?v=5', './manifest.json?v=5', './icon-192.png?v=5', './icon-512.png?v=5',
   './css/base.css', './css/gate.css', './css/dragdrop.css',
   './js/utils.js', './js/config.js', './js/icons.js', './js/state.js', './js/logos.js',
   './js/render.js', './js/tutorial.js', './js/modals.js', './js/dragdrop.js',
@@ -23,12 +23,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // never cache Supabase/CDN calls
   e.respondWith(
-    caches.match(e.request).then(cached => {
-      const network = fetch(e.request).then(res => {
-        if (res.ok) caches.open(CACHE).then(c => c.put(e.request, res.clone()));
-        return res;
-      }).catch(() => cached);
-      return cached || network;
-    })
+    fetch(e.request).then(res => {
+      if (res.ok) caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+      return res;
+    }).catch(() => caches.match(e.request))
   );
 });
