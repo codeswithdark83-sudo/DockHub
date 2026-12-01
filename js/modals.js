@@ -1,4 +1,4 @@
-/* DockHub: add / edit bookmark, category and confirmation modals */
+/* DockHub: add / edit bookmark, category, import/export, and confirmation modals */
 
 function bmModal(catId, edit) {
   if (!S.cats.length) { catModal(); return; }
@@ -159,5 +159,240 @@ function confirmDeleteCategory(c) {
     closeModal();
     render();
     announce(`Deleted category ${c.name}`);
+  };
+}
+
+function confirmOpenAll(c) {
+  const validItems = c.items.filter(i => /^https?:\/\//i.test(i.url));
+  if (!validItems.length) {
+    showToast('No valid HTTP/HTTPS links in ' + c.name);
+    return;
+  }
+  openModal(`<h2 id="mod-title">Open all bookmarks</h2>
+    <p class="note">Open all <b>${validItems.length}</b> ${validItems.length === 1 ? 'bookmark' : 'bookmarks'} in <b>${esc(c.name)}</b> in new tabs? Your browser may ask to allow multiple pop-ups.</p>
+    <div class="mf">
+      <button type="button" class="btn" data-x>Cancel</button>
+      <button type="button" class="btn p" id="confirm-openall">Open ${validItems.length} ${validItems.length === 1 ? 'tab' : 'tabs'}</button>
+    </div>`);
+  $('#confirm-openall').onclick = () => {
+    validItems.forEach(item => window.open(item.url, '_blank', 'noopener'));
+    closeModal();
+    announce(`Opened ${validItems.length} bookmarks from ${c.name}`);
+    showToast(`Opened ${validItems.length} ${validItems.length === 1 ? 'tab' : 'tabs'} from ${c.name}`);
+  };
+}
+
+function sanitizeHttpUrl(raw) {
+  const u = norm(String(raw || ''));
+  if (!/^https?:\/\//i.test(u) || !host(u)) return '';
+  return u;
+}
+
+function sanitizeImportedCategories(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const rawCat of list) {
+    if (!rawCat || typeof rawCat !== 'object') continue;
+    const name = String(rawCat.name || '').trim().slice(0, 80);
+    if (!name) continue;
+    const icon = typeof rawCat.icon === 'string' && rawCat.icon.trim() ? rawCat.icon.trim() : 'svg:folder';
+    const open = typeof rawCat.open === 'boolean' ? rawCat.open : true;
+    const rawItems = Array.isArray(rawCat.items) ? rawCat.items : [];
+    const items = [];
+    for (const rawItem of rawItems) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const url = sanitizeHttpUrl(rawItem.url);
+      if (!url) continue;
+      const title = String(rawItem.title || '').trim().slice(0, 120) || nice(url);
+      const logo = typeof rawItem.logo === 'string' && /^data:image\/(png|jpeg|webp|svg\+xml);/i.test(rawItem.logo) ? rawItem.logo : undefined;
+      items.push({ id: uid(), title, url, logo });
+    }
+    out.push({ id: uid(), name, icon, open, items });
+  }
+  return out;
+}
+
+function parseNetscapeBookmarksHTML(htmlText) {
+  const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+  const rootDl = doc.querySelector('dl');
+  if (!rootDl) return [];
+  const catsMap = new Map();
+  const addLink = (folderName, aEl) => {
+    const url = sanitizeHttpUrl(aEl.getAttribute('href'));
+    if (!url) return;
+    const title = (aEl.textContent || '').trim().slice(0, 120) || nice(url);
+    const key = folderName || 'Imported Bookmarks';
+    if (!catsMap.has(key)) catsMap.set(key, { id: uid(), name: key, icon: 'svg:folder', open: true, items: [] });
+    catsMap.get(key).items.push({ id: uid(), title, url });
+  };
+
+  function walkDl(dl, currentFolder) {
+    for (const child of dl.children) {
+      if (child.tagName === 'DT') {
+        const h3 = child.querySelector(':scope > h3');
+        const subDl = child.querySelector(':scope > dl');
+        const link = child.querySelector(':scope > a');
+        if (h3 && subDl) {
+          walkDl(subDl, h3.textContent.trim().slice(0, 80) || currentFolder);
+        } else if (link) {
+          addLink(currentFolder, link);
+        }
+      } else if (child.tagName === 'DL') {
+        walkDl(child, currentFolder);
+      }
+    }
+  }
+
+  walkDl(rootDl, 'Imported Bookmarks');
+  if (!catsMap.size) {
+    doc.querySelectorAll('a[href]').forEach(a => addLink('Imported Bookmarks', a));
+  }
+  return [...catsMap.values()].filter(c => c.items.length > 0);
+}
+
+function parseImportedFile(text, filename) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) throw new Error('The selected file is empty.');
+  const looksJson = trimmed.startsWith('{') || trimmed.startsWith('[') || /\.json$/i.test(filename || '');
+  if (looksJson) {
+    let parsed;
+    try { parsed = JSON.parse(trimmed); } catch (e) { throw new Error('Invalid JSON syntax.'); }
+    const rawCats = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.categories) ? parsed.categories : null);
+    if (!rawCats) throw new Error('JSON must be a DockHub export object with a "categories" array.');
+    const cats = sanitizeImportedCategories(rawCats);
+    if (!cats.length) throw new Error('No valid categories or HTTP/HTTPS bookmarks found in JSON.');
+    return cats;
+  }
+  const htmlCats = parseNetscapeBookmarksHTML(trimmed);
+  if (!htmlCats.length) throw new Error('No valid bookmarks found in this HTML file.');
+  return htmlCats;
+}
+
+function buildNetscapeHTML(cats) {
+  const lines = [
+    '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+    '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+    '<TITLE>DockHub Bookmarks</TITLE>',
+    '<H1>DockHub Bookmarks</H1>',
+    '<DL><p>'
+  ];
+  for (const c of cats) {
+    lines.push(`  <DT><H3>${esc(c.name)}</H3>`);
+    lines.push('  <DL><p>');
+    for (const item of c.items) {
+      lines.push(`    <DT><A HREF="${esc(item.url)}">${esc(item.title)}</A>`);
+    }
+    lines.push('  </DL><p>');
+  }
+  lines.push('</DL><p>');
+  return lines.join('\n');
+}
+
+function triggerDownload(content, filename, mimeType) {
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function importExportModal() {
+  const totalBm = S.cats.reduce((acc, c) => acc + c.items.length, 0);
+  const stamp = new Date().toISOString().slice(0, 10);
+
+  openModal(`<h2 id="mod-title">Import &amp; Export Bookmarks</h2>
+   <div class="io-section">
+     <h3>Export backup</h3>
+     <p>Download your current ${S.cats.length} ${S.cats.length === 1 ? 'category' : 'categories'} and ${totalBm} ${totalBm === 1 ? 'bookmark' : 'bookmarks'}.</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap">
+       <button type="button" class="btn" id="exp-json">${UI_ICONS.download}<span>Export JSON</span></button>
+       <button type="button" class="btn" id="exp-html">${UI_ICONS.download}<span>Export HTML</span></button>
+     </div>
+   </div>
+   <div class="io-section">
+     <h3>Import from file</h3>
+     <p>Supports DockHub JSON backups or Chrome, Edge, and Firefox HTML bookmark exports.</p>
+     <label for="imp-file" style="margin-top:0">Select .json or .html file</label>
+     <input id="imp-file" type="file" accept=".json,.html,.htm,application/json,text/html" aria-describedby="imp-err">
+     <div class="err" id="imp-err" role="alert"></div>
+     <div class="prev" id="imp-prev"><span style="color:var(--mut)">Select a file to preview categories and links before importing.</span></div>
+     <div class="radio-group" role="radiogroup" aria-label="Import mode">
+       <label class="radio-row"><input type="radio" name="imp-mode" value="merge" checked><span>Merge with existing categories (skip duplicate URLs)</span></label>
+       <label class="radio-row"><input type="radio" name="imp-mode" value="replace"><span>Replace current dock with imported categories</span></label>
+     </div>
+   </div>
+   <div class="mf">
+     <button type="button" class="btn" data-x>Close</button>
+     <button type="button" class="btn p" id="imp-go" disabled>Import bookmarks</button>
+   </div>`);
+
+  let parsedCats = null;
+
+  $('#exp-json').onclick = () => {
+    const payload = JSON.stringify({ app: 'DockHub', version: VERSION, exportedAt: new Date().toISOString(), categories: S.cats }, null, 2);
+    triggerDownload(payload, `dockhub-bookmarks-${stamp}.json`, 'application/json');
+    showToast(`Exported ${totalBm} bookmarks as JSON`);
+  };
+
+  $('#exp-html').onclick = () => {
+    triggerDownload(buildNetscapeHTML(S.cats), `dockhub-bookmarks-${stamp}.html`, 'text/html');
+    showToast(`Exported ${totalBm} bookmarks as HTML`);
+  };
+
+  $('#imp-file').onchange = async e => {
+    const file = e.target.files[0];
+    const errEl = $('#imp-err');
+    const prevEl = $('#imp-prev');
+    const goBtn = $('#imp-go');
+    errEl.textContent = '';
+    parsedCats = null;
+    goBtn.disabled = true;
+    if (!file) {
+      prevEl.innerHTML = '<span style="color:var(--mut)">Select a file to preview categories and links before importing.</span>';
+      return;
+    }
+    try {
+      const text = await file.text();
+      parsedCats = parseImportedFile(text, file.name);
+      const countBm = parsedCats.reduce((acc, c) => acc + c.items.length, 0);
+      prevEl.innerHTML = `<div><b>Ready to import:</b> ${parsedCats.length} ${parsedCats.length === 1 ? 'category' : 'categories'} &middot; ${countBm} ${countBm === 1 ? 'bookmark' : 'bookmarks'}</div>`;
+      goBtn.disabled = false;
+    } catch (err) {
+      errEl.textContent = (err && err.message) || 'Could not read this file.';
+      prevEl.innerHTML = '<span style="color:var(--mut)">No valid bookmarks loaded.</span>';
+    }
+  };
+
+  $('#imp-go').onclick = () => {
+    if (!parsedCats || !parsedCats.length) return;
+    const mode = ($('#mod input[name="imp-mode"]:checked') || {}).value || 'merge';
+    let addedCount = 0;
+    if (mode === 'replace') {
+      S.cats = parsedCats;
+      addedCount = parsedCats.reduce((acc, c) => acc + c.items.length, 0);
+    } else {
+      for (const impCat of parsedCats) {
+        const existing = S.cats.find(c => c.name.trim().toLowerCase() === impCat.name.trim().toLowerCase());
+        if (existing) {
+          const seenUrls = new Set(existing.items.map(i => i.url.toLowerCase()));
+          for (const item of impCat.items) {
+            if (!seenUrls.has(item.url.toLowerCase())) {
+              existing.items.push(item);
+              seenUrls.add(item.url.toLowerCase());
+              addedCount++;
+            }
+          }
+        } else {
+          S.cats.push(impCat);
+          addedCount += impCat.items.length;
+        }
+      }
+    }
+    save();
+    closeModal();
+    render();
+    announce(`Imported ${addedCount} bookmarks`);
+    showToast(`Imported ${addedCount} ${addedCount === 1 ? 'bookmark' : 'bookmarks'}`);
   };
 }

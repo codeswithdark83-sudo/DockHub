@@ -138,6 +138,16 @@ $('#root').addEventListener('click', e => {
     if (m.dataset.m === 'edit') {
       closeMenus();
       bmModal(null, { c: cid, b: bid });
+    } else if (m.dataset.m === 'copy') {
+      const c = find(cid);
+      const item = c && c.items.find(i => i.id === bid);
+      closeMenus();
+      if (item) {
+        copyText(item.url).then(ok => {
+          showToast(ok ? 'Copied URL: ' + (host(item.url) || item.url) : 'Could not copy URL');
+          announce(ok ? `Copied URL for ${item.title}` : 'Could not copy URL');
+        });
+      }
     } else if (m.dataset.m === 'del') {
       const c = find(cid);
       const removed = c.items.find(i => i.id === bid);
@@ -172,6 +182,7 @@ $('#root').addEventListener('click', e => {
 
   const a = t.dataset.act;
   if (a === 'newcat') { catModal(); return; }
+  if (a === 'importexport') { importExportModal(); return; }
   if (a === 'clearq') { q = ''; $('#q').value = ''; render(); $('#q').focus(); return; }
   if (a === 'retry-sync') { if (typeof pushNow === 'function') pushNow(true); return; }
   if (a === 'dismiss-err') { S.syncError = ''; render(); return; }
@@ -191,6 +202,7 @@ $('#root').addEventListener('click', e => {
     m.className = 'menu';
     m.setAttribute('role', 'menu');
     m.innerHTML = `<button type="button" role="menuitem" data-m="edit">${UI_ICONS.edit}<span>Edit</span></button>
+      <button type="button" role="menuitem" data-m="copy">${UI_ICONS.copy}<span>Copy URL</span></button>
       <button type="button" role="menuitem" data-m="up" ${idx <= 0 ? 'disabled' : ''}>${UI_ICONS.up}<span>Move up</span></button>
       <button type="button" role="menuitem" data-m="down" ${idx >= c.items.length - 1 ? 'disabled' : ''}>${UI_ICONS.down}<span>Move down</span></button>
       <button type="button" role="menuitem" data-m="del" class="del">${UI_ICONS.trash}<span>Delete</span></button>`;
@@ -212,6 +224,8 @@ $('#root').addEventListener('click', e => {
     wireIconPicker($('#mod'), icon => { find(cid).icon = icon; save(); render(); });
   } else if (a === 'add') {
     bmModal(c.id);
+  } else if (a === 'openall') {
+    confirmOpenAll(c);
   } else if (a === 'catup' || a === 'catdown') {
     const idx = S.cats.findIndex(x => x === c);
     const to = a === 'catup' ? idx - 1 : idx + 1;

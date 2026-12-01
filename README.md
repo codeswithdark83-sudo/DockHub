@@ -4,19 +4,19 @@
 
 # DockHub
 
-**A modern personal bookmark & tools dashboard (startpage) with smooth micro-animations.**
+**A personal bookmark and tools dashboard (startpage) built with a Crisp Architectural Dock interface.**
 
 Plain HTML, CSS and JS. Zero dependencies. No build step.
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
-![Responsive](https://img.shields.io/badge/Responsive-Mobile%20%2B%20Desktop-7c8cff)
+![Responsive](https://img.shields.io/badge/Responsive-Mobile%20%2B%20Desktop-F07040)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 [Live Demo](#-live-demo) | [Features](#-features) | [Tech Stack](#-tech-stack) | [Getting Started](#-getting-started) | [About the Developer](#-about-the-developer)
 
-![Version](https://img.shields.io/badge/version-1.0.0-7c8cff)
+![Version](https://img.shields.io/badge/version-1.0.0-F07040)
 
 </div>
 
@@ -24,7 +24,7 @@ Plain HTML, CSS and JS. Zero dependencies. No build step.
 
 ## About
 
-DockHub is a clean, fast startpage for keeping all your favorite websites and tools in one place. Organize links into customizable categories, find anything with instant search, and switch between a polished dark mode and light mode. It is plain HTML, CSS and JavaScript with no build step, so you can open it locally or host it anywhere for free.
+DockHub is a fast, keyboard-accessible startpage for keeping your favorite websites and tools in one place. Organize links into customizable categories, filter instantly with keyboard search, back up or migrate bookmarks via JSON or browser HTML files, and switch between dark charcoal and warm paper light themes. Built with plain HTML, CSS and JavaScript with no build step, so you can run it locally or host it on any static host.
 
 ## Live Demo
 
@@ -34,104 +34,97 @@ DockHub is a clean, fast startpage for keeping all your favorite websites and to
 ## Features
 
 ### Layout
-- **Navbar:** logo and app name on the left, global search in the center, and on the right the *Add Category* and *Add Bookmark* buttons, a dark/light toggle and a profile avatar.
-- **Category grid:** fluid, responsive grid of collapsible category sections.
-- **Editable categories:** click a title to rename it, click the icon to open a searchable picker of 100+ category icons, and delete a category with its bookmarks.
-- **Bookmark cards:** rounded glassmorphism cards with a hover lift, a cursor-following glow, a logo, the site name and a 3-dot menu (edit / delete).
+- **Navbar:** DockHub logo and wordmark on the left, global search in the center (`/` shortcut), and *Add Category*, *Add Bookmark*, theme toggle, and profile avatar on the right.
+- **Dock Utility Bar:** Displays live category and bookmark totals, current sync status (`Synced`, `Syncing...`, `Sync error`, or `Local browser storage`), quick category jump chips, **Collapse all / Expand all**, and **Import / Export**.
+- **Category grid:** Responsive multi-column layout on desktop (`> 1140px`), 2-column grid on landscape tablets (`820px - 1140px`), and 1-column stack on portrait tablets and phones (`<= 820px`).
+- **Editable categories:** Click any category title to edit it inline, click its icon to open a searchable picker of geometric SVG and emoji icons, open all links in new tabs (with confirmation), reorder with drag-and-drop or move buttons, or delete with confirmation when non-empty.
+- **Bookmark cards:** Solid matte tiles with hostname metadata in monospace, brand icon or automatic favicon, and a 3-dot menu (`Edit`, `Copy URL`, `Move up`, `Move down`, `Delete`).
 
 ### Bookmarks
-- **Add / edit modal:** URL, nickname, category dropdown and a live preview.
-- **Smart title:** the nickname is filled in from the URL's domain, and you can override it.
-- **Website logos:**
-  - Built-in brand logos for about 20 popular sites (Gmail, Drive, Calendar, Docs, YouTube, Claude, ChatGPT, Gemini, GitHub, Figma, Notion, LinkedIn, Reddit, Instagram and more).
-  - Custom logo upload (auto-cropped to a square).
-  - Optional AI-generated icon (only inside the claude.ai runtime).
-  - Colored letter tile fallback for everything else.
+- **Add / edit modal:** URL validation, nickname, category selector, and live card preview.
+- **Smart title:** Automatically derives a clean site title from the URL domain, with manual override.
+- **Website logos & favicons:**
+  - Built-in crisp SVG brand logos for popular sites (Gmail, Drive, Calendar, Docs, YouTube, Claude, ChatGPT, Gemini, Perplexity, GitHub, Figma, Notion, LinkedIn, Reddit, Instagram, X, and Stack Overflow).
+  - Automatic domain favicon fetching for any other site, falling back cleanly to a high-contrast colored initial tile when unavailable or offline.
+  - Custom image upload (auto-cropped to a 64x64 square).
+  - Optional AI-generated icon (only inside the `claude.ai` runtime).
+
+### Import & Export
+- **Export:** Download a complete `dockhub-bookmarks-YYYY-MM-DD.json` backup or a Chrome/Edge/Firefox-compatible `.html` bookmarks file.
+- **Import:** Upload a DockHub `.json` export or browser `.html` bookmarks file, preview detected categories and links, and choose **Merge** (skipping duplicate URLs) or **Replace**.
 
 ### Search
-- **Instant filtering** of bookmarks as you type.
-- **Web search fallback:** press `Enter` to search Google, or open a site directly if you typed a domain.
-- **Keyboard shortcut:** press `/` to focus the search bar.
+- **Instant filtering** of bookmark titles and domains as you type.
+- **Web search fallback:** Press `Enter` to search Google, or open a site directly when you enter a domain.
+- **Keyboard shortcut:** Press `/` anywhere outside inputs to focus the search bar.
 
-### Accounts (Supabase) — sign-in required
-- **Login is mandatory.** A full-screen gate greets every visitor; the dashboard is hidden until they sign in or sign up.
+### Accounts (Supabase)
+- **Sign-in gate:** When Supabase is configured, visitors sign in or sign up before accessing their synced dashboard. Without Supabase configured, DockHub runs in local browser storage mode.
 - **Email and password** sign-up and sign-in with email confirmation and password reset.
-- **Continue with Google** through real Supabase OAuth.
-- **Cloud sync:** every add, edit, delete, or reorder of a category or bookmark immediately upserts the full state to Supabase for that user, so it follows them across devices. New accounts are automatically seeded with the default categories.
-- **Admin dashboard** (admin email only): total users, new and active users in the last 7 days, sign-in method, and a table of names and emails with CSV export. Access is enforced on the server, not just in the UI.
+- **Continue with Google** via Supabase OAuth.
+- **Cloud sync:** Every category or bookmark change persists locally and upserts to Supabase, with explicit loading and retryable error banners if a cloud request fails.
+- **Admin dashboard** (admin email only): user counts (total, 7-day active, 7-day new, Google OAuth) and user table with CSV export, enforced server-side.
 
-### Organize your way
-- **Drag-and-drop bookmarks:** reorder cards within a category or drag them into a different category.
-- **Drag-and-drop categories:** grab the ⠿ grip in a category's header to reorder whole sections.
-- **Touch-friendly fallback:** every bookmark's ⋮ menu and every category header also has Move up / Move down controls, so reordering works on phones and tablets where drag-and-drop isn't reliable.
+### Organize & Accessibility
+- **Drag-and-drop:** Reorder bookmark cards within or across categories, and drag category headers via the grip handle.
+- **Keyboard & touch support:** Full keyboard navigation with visible `:focus-visible` outlines, modal focus trapping, `Escape` dismissal, Arrow-key menu navigation, 44x44px mobile touch targets, and Move up / Move down controls.
+- **Mobile bottom bar:** Quick actions for Search, Add Bookmark, Add Category, and Theme toggle respecting device safe areas.
 
-### Install as an app
-- DockHub is an installable **Progressive Web App**. Open the profile avatar → **Your account** → **Install app** to trigger the native install prompt on desktop and Android Chrome/Edge. On iOS Safari, the same option shows the "Add to Home Screen" steps, since iOS doesn't support automatic install prompts. Once installed, the option disappears from the menu automatically.
-- A small service worker caches the app shell for fast repeat loads and basic offline support (it never caches Supabase or CDN calls).
-
-### Welcome animation
-- A short branded splash (logo pop-in, gradient background, fade-out) plays every time the app is opened, while the app loads in behind it.
-
-### Icon picker
-- 100+ built-in category icons across education, dev, finance, health, travel, food, entertainment, gaming, design, science and more, with a live search box so you can type e.g. "education" or "finance" instead of scrolling.
-
-### Account panel
-- Open the profile avatar to see your name, email and sign-in method, sync status, an **Install app** shortcut, an **Admin dashboard** shortcut (admin only), and an **About developer** link that opens the developer's website. The app version is shown at the bottom of this panel and on the sign-in screen.
+### Install as an app (PWA)
+- DockHub is an installable **Progressive Web App**. Open the profile avatar -> **Install app** to trigger the native install prompt on Chromium browsers or see Safari "Add to Home Screen" instructions on iOS.
+- A lightweight service worker (`sw.js`) caches the app shell for fast repeat loads and offline fallback without caching Supabase or external CDN requests.
 
 ### Design and UX
-- Dark-first aesthetic with a light theme and a smooth theme transition.
-- Inter typography and a purple-to-violet gradient accent.
-- Micro-animations: staggered entrances, modal pop-ins, animated accordions and icon hover effects.
-- **Mobile:** single-column layout, accordion categories and a floating bottom navigation bar.
-- Respects `prefers-reduced-motion` and device safe areas.
+- Architectural charcoal dark theme (`#111315`) and warm paper light theme (`#F6F5F0`) with a single Signal Vermilion accent (`#F07040` / `#B93B14`), documented in [DESIGN.md](DESIGN.md).
+- `Plus Jakarta Sans` UI typography paired with `JetBrains Mono` for hostnames, counters, and keyboard shortcuts.
+- WCAG AA verified text/surface contrast and full `prefers-reduced-motion` support.
 
 ## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
-| Markup | HTML5 |
-| Styling | CSS3 (custom properties, Grid, Flexbox, `backdrop-filter`, keyframe animations) |
-| Logic | Vanilla JavaScript (ES2020), no frameworks or libraries |
-| Typography | [Inter](https://fonts.google.com/specimen/Inter) via Google Fonts |
+| Markup | HTML5 (semantic landmarks, accessible dialogs and ARIA live status) |
+| Styling | CSS3 (custom properties, Grid, Flexbox, `backdrop-filter` modal backdrop) |
+| Logic | Vanilla JavaScript (ES2020), zero frameworks or build dependencies |
+| Typography | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) and [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) via Google Fonts |
 | Backend | [Supabase](https://supabase.com) (Auth, Postgres, Row Level Security) via `supabase-js` v2 |
-| Storage | Supabase (required — see [Login is mandatory](#accounts-supabase--sign-in-required)) |
-| PWA | Web App Manifest + a Service Worker for installability and app-shell caching |
-| Icons and logos | Hand-drawn inline SVG, 100+ searchable category icons |
-| Hosting | GitHub Pages or any static host |
+| PWA | Web App Manifest + Service Worker (`sw.js`) |
+| Icons and logos | Custom 1.75px stroke SVG icons, built-in brand marks, and automatic domain favicons |
+| Hosting | GitHub Pages, Vercel, or any static host |
 
 ## Project Structure
 
 ```
 dockhub/
-├── index.html            # page markup only (links the CSS and JS below)
+├── index.html            # page markup and script loading order
+├── DESIGN.md             # visual direction, color tokens, typography, and dials
 ├── css/
-│   ├── base.css          # theme variables, layout, navbar, cards, modals, mobile layout
-│   ├── splash.css        # welcome splash animation
-│   ├── gate.css          # login gate and auth forms
-│   └── dragdrop.css      # drag-and-drop and move controls
-├── js/                   # plain scripts, loaded in this order
-│   ├── utils.js          # DOM / string / URL helpers
+│   ├── base.css          # theme tokens, layout, utility bar, cards, modals, responsive rules
+│   ├── gate.css          # login gate and auth form card
+│   └── dragdrop.css      # drag-and-drop indicators and reorder controls
+├── js/                   # classic scripts loaded in order
+│   ├── utils.js          # DOM, URL, clipboard, toast, live announcement, and focus-trap helpers
 │   ├── config.js         # version, developer link, Supabase config, admin email
-│   ├── icons.js          # searchable category icon picker
-│   ├── state.js          # app state, default bookmarks, localStorage
-│   ├── logos.js          # built-in brand logos and favicon tiles
-│   ├── render.js         # dashboard renderer, menus, modal helpers
-│   ├── tutorial.js       # first-time user tutorial
-│   ├── modals.js         # add / edit bookmark and category modals
-│   ├── dragdrop.js       # drag-and-drop reordering and event wiring
+│   ├── icons.js          # architectural SVG and searchable category icon picker
+│   ├── state.js          # app state, default bookmarks, localStorage persistence
+│   ├── logos.js          # built-in brand logos, automatic domain favicons, and fallback tiles
+│   ├── render.js         # dashboard renderer, utility bar, SVG UI icons, menus, modal helpers
+│   ├── tutorial.js       # first-time user walkthrough modal
+│   ├── modals.js         # add/edit bookmark, category, import/export, and confirmation modals
+│   ├── dragdrop.js       # drag-and-drop reordering and keyboard/click event wiring
 │   ├── admin.js          # admin dashboard (users list, CSV export)
 │   ├── auth.js           # Supabase auth, cloud sync, login gate, account modal
 │   ├── pwa.js            # install prompt and service worker registration
-│   └── main.js           # top-level wiring and boot sequence (loaded last)
-├── favicon.svg           # DockHub logo
-├── icon-192.png / icon-512.png  # app icons for install / home screen
+│   └── main.js           # top-level wiring and boot sequence
+├── favicon.svg           # DockHub SVG icon
+├── icon-192.png / icon-512.png  # PWA home-screen and maskable icons
 ├── manifest.json         # Web App Manifest (PWA)
-├── sw.js                 # service worker (offline app-shell caching)
+├── sw.js                 # service worker (app-shell caching)
 ├── supabase-setup.sql    # database tables, security rules, admin functions
 └── README.md
 ```
 
-The scripts are classic (non-module) files that share one global scope, so there is still no build step. Keep the `<script>` order in `index.html` as listed above.
+The scripts are classic (non-module) files sharing one global scope with no build step. Keep the `<script>` order in `index.html` as listed above.
 
 ## Getting Started
 
@@ -156,10 +149,10 @@ npx serve .
 
 - **Default bookmarks:** edit the `DEF` array in `js/state.js`.
 - **Brand logos:** add entries to the `LOGOS` object in `js/logos.js` (`domain: [background, svgMarkup]`).
-- **Colors and theme:** change the CSS variables under `:root` and `:root[data-theme="light"]` in `css/base.css`.
+- **Colors and theme:** update the CSS variables under `:root` and `:root[data-theme="light"]` in `css/base.css` (and keep `DESIGN.md` in sync).
 - **Admin email:** change it in `supabase-setup.sql` (the real check) and in the `ADMIN` constant in `js/config.js` (button visibility only).
-- **Category icons:** add or edit entries in the `ICON_DATA` array in `js/icons.js` (`['emoji','search keywords']`).
-- **App version:** bump the `VERSION` constant in `js/config.js`; it's shown on the sign-in screen and in the account panel.
+- **Category icons:** add or edit entries in `SVG_ICONS` or `ICON_DATA` in `js/icons.js`.
+- **App version:** bump the `VERSION` constant in `js/config.js`; it is shown on the sign-in screen and in the account panel.
 - **Developer link:** change `DEV_LINK` in `js/config.js` to update where "About developer" points.
 
 ## Keyboard Shortcuts
@@ -168,6 +161,7 @@ npx serve .
 |-----|--------|
 | `/` | Focus search |
 | `Enter` (in search) | Web search or open a typed domain |
+| `ArrowUp` / `ArrowDown` | Navigate open bookmark action menu |
 | `Esc` | Close modal or menu |
 
 ## Supabase Setup
@@ -181,17 +175,15 @@ npx serve .
 
 ## Limitations
 
-- **Needs Supabase to sign in:** without the config values filled in, the login gate can't authenticate anyone; clicking the account icon explains what to set up. Login is required — there is no guest mode once Supabase is configured.
-- **Drag-and-drop is a desktop/mouse feature.** Most mobile browsers don't support the HTML5 Drag and Drop API on touchscreens, so reordering by dragging mainly works with a mouse or trackpad. Use the Move up / Move down controls on touch devices instead.
-- **Install prompt varies by browser.** Only Chromium-based browsers (Chrome, Edge, Samsung Internet) show the automatic install prompt. iOS Safari and Firefox require the manual "Add to Home Screen" steps shown by the Install button.
-- **Hosting:** the Supabase version is meant for GitHub Pages or any normal host. It does not work inside the claude.ai preview, which blocks outside network requests.
-- **No automatic favicon fetching:** browsers block cross-site image requests on some hosts. You can add a favicon service or a small proxy.
-- **Claude-only extra:** the AI icon generator works only inside claude.ai and is hidden in effect elsewhere (the button reports it is unavailable).
+- **Supabase authentication:** When Supabase is configured, sign-in is required before accessing the synced dashboard. If Supabase is unconfigured or unavailable, DockHub falls back to local browser storage.
+- **Drag-and-drop on touchscreens:** Most mobile browsers do not support the HTML5 Drag and Drop API on touchscreens. Use the Move up / Move down controls in category headers and bookmark menus on touch devices instead.
+- **Install prompt varies by browser:** Only Chromium-based browsers (Chrome, Edge, Samsung Internet) show the automatic install prompt. iOS Safari and Firefox require manual "Add to Home Screen" steps.
+- **Claude-only extra:** The AI icon generator only appears when running inside the `claude.ai` runtime.
 
 ## Roadmap
 
-- [ ] Import and export (JSON / browser bookmarks)
-- [ ] Automatic favicon fetching through a proxy
+- [x] Import and export (JSON / browser bookmarks)
+- [x] Automatic domain favicon fetching with fallback
 
 ## About the Developer
 
@@ -202,7 +194,7 @@ Developer and creator of DockHub.
 - GitHub: [@codeswithdark83-sudo](https://github.com/codeswithdark83-sudo)
 - Email: [codeswithdark83@gmail.com](mailto:codeswithdark83@gmail.com)
 
-The same website is one tap away inside the app: profile avatar → **About developer**.
+The same website is one tap away inside the app: profile avatar -> **About developer**.
 
 ## Contributing
 

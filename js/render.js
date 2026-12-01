@@ -11,6 +11,8 @@ const UI_ICONS = {
   chevron: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   dots: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
   edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  external: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
   search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>',
   alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>'
@@ -64,10 +66,11 @@ function render() {
         <span class="sync-pill ${syncCls}"><span class="sync-dot" aria-hidden="true"></span>${esc(syncLabel)}</span>
       </div>
     </div>
-    ${S.cats.length ? `<div class="dock-tools">
+    <div class="dock-tools">
       ${!ql && S.cats.length > 1 ? `<div class="jump-list" aria-label="Jump to category">${S.cats.map(c => `<button type="button" class="jump-chip" data-jump="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>` : ''}
-      ${!ql ? `<button type="button" class="btn sm" id="toggleAll">${allOpen ? 'Collapse all' : 'Expand all'}</button>` : ''}
-    </div>` : ''}
+      ${!ql && S.cats.length ? `<button type="button" class="btn sm" id="toggleAll">${allOpen ? 'Collapse all' : 'Expand all'}</button>` : ''}
+      <button type="button" class="btn sm" data-act="importexport">Import / Export</button>
+    </div>
   </div>`;
 
   if (S.loadingCloud) {
@@ -104,6 +107,7 @@ function render() {
         <h2 class="ct-wrap"><span class="ct" contenteditable="true" role="textbox" aria-label="Rename category ${esc(c.name)}" spellcheck="false" data-act="title">${esc(c.name)}</span></h2>
         <span class="cnt" aria-label="${c.items.length} bookmarks">${c.items.length}</span>
         <div class="cat-acts">
+          <button type="button" class="dots" data-act="openall" aria-label="Open all bookmarks in ${esc(c.name)}" title="Open all links" ${c.items.length ? '' : 'disabled'}>${UI_ICONS.external}</button>
           <button type="button" class="dots mv" data-act="catup" aria-label="Move ${esc(c.name)} up" title="Move category up" ${ci === 0 ? 'disabled' : ''}>${UI_ICONS.up}</button>
           <button type="button" class="dots mv" data-act="catdown" aria-label="Move ${esc(c.name)} down" title="Move category down" ${ci === S.cats.length - 1 ? 'disabled' : ''}>${UI_ICONS.down}</button>
           <button type="button" class="dots" data-act="delcat" aria-label="Delete category ${esc(c.name)}" title="Delete category">${UI_ICONS.trash}</button>
@@ -129,8 +133,11 @@ function render() {
   } else if (!S.cats.length) {
     html += `<div class="empty">
       <h2>Your dock has no categories yet</h2>
-      <p>Create your first category to group websites, tools, and daily links.</p>
-      <button type="button" class="btn p" data-act="newcat">Add your first category</button>
+      <p>Create your first category or import bookmarks from a JSON or browser HTML file.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button type="button" class="btn p" data-act="newcat">Add your first category</button>
+        <button type="button" class="btn" data-act="importexport">Import bookmarks</button>
+      </div>
     </div>`;
   } else if (ql && !shown) {
     html += `<div class="empty">
@@ -166,7 +173,7 @@ function openModal(h) {
   mod.style.maxWidth = '';
   mod.innerHTML = h;
   $('#ov').classList.add('s');
-  const firstInput = mod.querySelector('input:not([type="file"])');
+  const firstInput = mod.querySelector('input:not([type="file"]):not([type="radio"])');
   releaseModalTrap = trapFocus(mod, closeModal, firstInput);
 }
 

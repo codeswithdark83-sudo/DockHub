@@ -1,4 +1,4 @@
-/* DockHub: built-in brand logos and favicon tiles */
+/* DockHub: built-in brand logos, automatic domain favicons, and fallback tiles */
 
 const W = '#fff', ST = (d, c = W, w = 2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const LOGOS = {
@@ -21,11 +21,34 @@ const LOGOS = {
   'notion.so': ['#fff', '<rect x="5" y="4.5" width="14" height="15" rx="2" fill="none" stroke="#111" stroke-width="1.8"/>' + ST('M9 16V8l6 8V8', '#111', 1.8)],
   'figma.com': ['#1e1e1e', '<rect x="7" y="3" width="5" height="6" rx="2.5" fill="#F24E1E"/><rect x="12" y="3" width="5" height="6" rx="2.5" fill="#FF7262"/><rect x="7" y="9" width="5" height="6" rx="2.5" fill="#A259FF"/><circle cx="14.5" cy="12" r="2.5" fill="#1ABCFE"/><path d="M7 18.5A2.5 2.5 0 0 1 9.5 16H12v2.5a2.5 2.5 0 0 1-5 0z" fill="#0ACF83"/>']
 };
+
 const brand = u => { const h = host(u); return LOGOS[h] || LOGOS[Object.keys(LOGOS).find(k => h.endsWith('.' + k))]; };
+
 const fav = (t, u, logo) => {
   if (logo) return `<div class="fav" style="background:#fff"><img alt="" width="34" height="34" src="${esc(logo)}"></div>`;
   const b = brand(u);
   if (b) return `<div class="fav" aria-hidden="true" style="background:${b[0]};${b[0] === '#fff' ? 'border:1px solid rgba(0,0,0,.14)' : ''}"><svg viewBox="0 0 24 24">${b[1]}</svg></div>`;
-  const h = hue(host(u) || t);
-  return `<div class="fav" aria-hidden="true" style="background:hsl(${h} 58% 29%)">${esc((t || '?')[0].toUpperCase())}</div>`;
+  const domain = host(u);
+  const h = hue(domain || t);
+  const letter = esc((t || '?')[0].toUpperCase());
+  const imgTag = domain ? `<img class="fav-img" alt="" width="34" height="34" loading="lazy" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64">` : '';
+  return `<div class="fav fav-auto" aria-hidden="true" style="background:hsl(${h} 58% 29%)"><span class="fav-letter">${letter}</span>${imgTag}</div>`;
 };
+
+document.addEventListener('load', e => {
+  const img = e.target;
+  if (!img || !img.classList || !img.classList.contains('fav-img')) return;
+  if (img.naturalWidth > 16) {
+    const box = img.closest('.fav-auto');
+    if (box) box.classList.add('has-img');
+  } else {
+    img.remove();
+  }
+}, true);
+
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img && img.classList && img.classList.contains('fav-img')) {
+    img.remove();
+  }
+}, true);
