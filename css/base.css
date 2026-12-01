@@ -405,27 +405,29 @@ main {
 
 .dock-bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
   padding-bottom: 16px;
   margin-bottom: 22px;
   border-bottom: 1px solid var(--bd);
 }
 
+.dock-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
+}
+
 .dock-head {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 5px;
   min-width: 0;
-}
-
-.dock-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px 16px;
 }
 
 .dock-title {
@@ -442,6 +444,8 @@ main {
   font-family: var(--font-mono);
   font-size: 13px;
   color: var(--mut);
+  margin-left: auto;
+  text-align: right;
 }
 
 .dock-clock b {

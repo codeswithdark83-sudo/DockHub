@@ -81,15 +81,15 @@ function render() {
   let shown = 0;
 
   html += `<div class="dock-bar">
-    <div class="dock-head">
-      <div class="dock-title-row">
+    <div class="dock-top">
+      <div class="dock-head">
         <h1 class="dock-title">Personal Dock</h1>
-        <time id="dock-clock" class="dock-clock" datetime="${esc(clock.iso)}"><b>${esc(clock.time)}</b><span>${esc(clock.date)}</span></time>
+        <div class="dock-meta">
+          <span>${S.cats.length} ${S.cats.length === 1 ? 'category' : 'categories'} &middot; ${totalBm} ${totalBm === 1 ? 'bookmark' : 'bookmarks'}</span>
+          <span class="sync-pill ${syncCls}"><span class="sync-dot" aria-hidden="true"></span>${esc(syncLabel)}</span>
+        </div>
       </div>
-      <div class="dock-meta">
-        <span>${S.cats.length} ${S.cats.length === 1 ? 'category' : 'categories'} &middot; ${totalBm} ${totalBm === 1 ? 'bookmark' : 'bookmarks'}</span>
-        <span class="sync-pill ${syncCls}"><span class="sync-dot" aria-hidden="true"></span>${esc(syncLabel)}</span>
-      </div>
+      <time id="dock-clock" class="dock-clock" datetime="${esc(clock.iso)}"><b>${esc(clock.time)}</b><span>${esc(clock.date)}</span></time>
     </div>
     <div class="dock-tools">
       ${!ql && S.cats.length > 1 ? `<div class="jump-list" aria-label="Jump to category">${S.cats.map(c => `<button type="button" class="jump-chip" data-jump="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>` : ''}
