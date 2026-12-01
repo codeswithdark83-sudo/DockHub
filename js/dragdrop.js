@@ -215,6 +215,7 @@ $('#root').addEventListener('click', e => {
   if (a === 'importexport') { importExportModal(); return; }
   if (a === 'prefs') { prefsModal(); return; }
   if (a === 'shortcuts') { shortcutsModal(); return; }
+  if (a === 'toggleguide') { S.showGuide = !S.showGuide; savePrefs(); render(); return; }
   if (a === 'clearq') { q = ''; $('#q').value = ''; render(); $('#q').focus(); return; }
   if (a === 'retry-sync') { if (typeof pushNow === 'function') pushNow(true); return; }
   if (a === 'dismiss-err') { S.syncError = ''; render(); return; }

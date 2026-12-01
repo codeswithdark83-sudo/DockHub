@@ -189,6 +189,43 @@ function render() {
     </div>`;
   }
 
+  if (!ql) {
+    html += `<section class="guide-sec" aria-labelledby="guide-title">
+      <div class="guide-head">
+        <div>
+          <h2 id="guide-title">How to Use DockHub, Uses &amp; Advantages</h2>
+          <p>Reference guide for daily navigation, keyboard shortcuts, and portable backups.</p>
+        </div>
+        <button type="button" class="btn sm" data-act="toggleguide" aria-expanded="${S.showGuide ? 'true' : 'false'}" aria-controls="guide-body">${S.showGuide ? 'Hide guide' : 'Show guide'}</button>
+      </div>
+      ${S.showGuide ? `<div class="guide-grid" id="guide-body">
+        <div class="guide-col">
+          <h3>How to use DockHub</h3>
+          <ol class="guide-steps">
+            <li><span class="guide-idx" aria-hidden="true">01</span><div><b>Organize categories and links:</b> Select <b>Add Category</b> to create sections, click any category title to rename it inline, or use <b>Add Bookmark</b> with any URL. Brand marks and domain favicons load automatically.</div></li>
+            <li><span class="guide-idx" aria-hidden="true">02</span><div><b>Pin, sort, and launch fast:</b> Open a bookmark's menu to <b>Pin to Quick Bar</b>, <b>Copy URL</b>, <b>Edit</b>, or <b>Delete</b> (with a 5-second <b>Undo</b> toast). Category headers include <b>Sort A-Z</b>, <b>Open all links</b>, and reorder controls.</div></li>
+            <li><span class="guide-idx" aria-hidden="true">03</span><div><b>Search and navigate by keyboard:</b> Press <code>/</code> to focus search, type a domain plus <code>Enter</code> to open it directly, or prefix queries with <code>g:</code>, <code>ddg:</code>, <code>p:</code>, <code>b:</code>, <code>gh:</code>, or <code>yt:</code>. Press <code>Alt + Arrows</code> to reorder items and <code>?</code> for shortcuts.</div></li>
+            <li><span class="guide-idx" aria-hidden="true">04</span><div><b>Customize and back up:</b> Open <b>Preferences</b> to pick an accent color, default search engine, or 24-hour clock. Use <b>Import / Export</b> for DockHub JSON backups or Chrome, Edge, and Firefox HTML bookmark files.</div></li>
+          </ol>
+        </div>
+        <div class="guide-col">
+          <h3>Common uses</h3>
+          <ul class="guide-points">
+            <li><b>Personal browser startpage:</b> Keep daily mail, AI tools, study portals, and finance links in one structured view instead of nested browser folders.</li>
+            <li><b>Project and study workspace:</b> Group repositories, documentation, and deployed apps per project and open an entire category in one confirmation click.</li>
+            <li><b>Cross-device launchpad:</b> Sign in with Google or email to sync your categories, pinned bar, and theme across desktop and mobile.</li>
+          </ul>
+          <h3 style="margin-top:16px">Advantages</h3>
+          <ul class="guide-points">
+            <li><b>No bloat or ad tracking:</b> Runs as plain HTML, CSS, and JavaScript with zero build tools; bookmarks stay in your browser or your own Supabase project.</li>
+            <li><b>Accessible and keyboard-ready:</b> Meets WCAG AA contrast across dark, light, and all four accent presets, with focus trapping, live announcements, and 44px mobile touch targets.</li>
+            <li><b>Portable and offline-capable:</b> Export or import JSON and HTML anytime, and install DockHub as a Progressive Web App for fast repeat loads.</li>
+          </ul>
+        </div>
+      </div>` : ''}
+    </section>`;
+  }
+
   $('#root').innerHTML = html;
 }
 

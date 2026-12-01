@@ -37,6 +37,7 @@ let S = {
   accent: ACCENTS[savedPrefs.accent] ? savedPrefs.accent : 'vermilion',
   searchEngine: SEARCH_ENGINES[savedPrefs.searchEngine] ? savedPrefs.searchEngine : 'google',
   clock24: !!savedPrefs.clock24,
+  showGuide: savedPrefs.showGuide !== false,
   user: null,
   syncState: 'local',
   syncError: '',
@@ -59,7 +60,7 @@ const save = () => {
   sync();
 };
 const savePrefs = () => {
-  wr(PREFS_KEY, { accent: S.accent, searchEngine: S.searchEngine, clock24: S.clock24 });
+  wr(PREFS_KEY, { accent: S.accent, searchEngine: S.searchEngine, clock24: S.clock24, showGuide: S.showGuide });
 };
 
 function resolveWebSearch(raw) {
