@@ -1,4 +1,4 @@
-/* DockHub: top-level wiring and boot sequence (loaded last) */
+/* DockHub: top-level wiring, live clock tick and boot sequence (loaded last) */
 
 const tg = () => {
   S.dark = !S.dark;
@@ -30,3 +30,7 @@ if (sb) {
 }
 
 render();
+setInterval(updateClock, 15000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') updateClock();
+});

@@ -1,5 +1,5 @@
 // DockHub service worker: minimal offline cache for the app shell.
-const CACHE = 'dockhub-v6';
+const CACHE = 'dockhub-v7';
 const SHELL = [
   './', './index.html', './favicon.svg?v=5', './manifest.json?v=5', './icon-192.png?v=5', './icon-512.png?v=5',
   './css/base.css', './css/gate.css', './css/dragdrop.css',

@@ -203,10 +203,12 @@ function renderGate(mode = 'in') {
 
 function authModal() {
   if (sb) return showGate();
+  const chevronRight = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
   openModal(`<h2 id="mod-title">Local browser mode</h2>
    <p class="note">Supabase cloud sync is not configured or offline. Your bookmarks are stored in this browser, and you can back them up anytime.</p>
-   <div class="acct-list"><button type="button" class="btn row" id="local-io"><span>Import / Export bookmarks</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
+   <div class="acct-list"><button type="button" class="btn row" id="local-prefs"><span>Dock Preferences</span>${chevronRight}</button><button type="button" class="btn row" id="local-io"><span>Import / Export bookmarks</span>${chevronRight}</button></div>
    <div class="mf"><button type="button" class="btn p" data-x>OK</button></div>`);
+  $('#local-prefs').onclick = prefsModal;
   $('#local-io').onclick = importExportModal;
 }
 
@@ -216,11 +218,12 @@ $('#user').onclick = () => {
   openModal(`<h2 id="mod-title">Your account</h2>
    <div class="prev"><div class="av on" aria-hidden="true" style="width:40px;height:40px">${esc($('#user').textContent)}</div><div><b>${esc(S.user.name)}</b><div style="color:var(--mut);font-size:12px">${esc(S.user.email)} &middot; ${S.user.provider === 'google' ? 'Google' : 'Email'}</div></div></div>
    <p class="note">Your bookmarks sync to this account across devices.</p>
-   <div class="acct-list">${isStandalone() ? '' : `<button type="button" class="btn row" id="ins"><span>Install app</span>${chevronRight}</button>`}<button type="button" class="btn row" id="io-btn"><span>Import / Export bookmarks</span>${chevronRight}</button><button type="button" class="btn row" id="tut"><span>Replay tutorial</span>${chevronRight}</button>${isAdmin() ? `<button type="button" class="btn row" id="ad"><span>Admin dashboard</span>${chevronRight}</button>` : ''}<button type="button" class="btn row" id="dev"><span>About developer</span>${chevronRight}</button></div>
+   <div class="acct-list">${isStandalone() ? '' : `<button type="button" class="btn row" id="ins"><span>Install app</span>${chevronRight}</button>`}<button type="button" class="btn row" id="prefs-btn"><span>Dock Preferences</span>${chevronRight}</button><button type="button" class="btn row" id="io-btn"><span>Import / Export bookmarks</span>${chevronRight}</button><button type="button" class="btn row" id="tut"><span>Replay tutorial</span>${chevronRight}</button>${isAdmin() ? `<button type="button" class="btn row" id="ad"><span>Admin dashboard</span>${chevronRight}</button>` : ''}<button type="button" class="btn row" id="dev"><span>About developer</span>${chevronRight}</button></div>
    <div class="mf"><button type="button" class="btn" data-x>Close</button><button type="button" class="btn p" id="so">Sign out</button></div>
    <p class="ver">DockHub v${VERSION}</p>`);
   if (isAdmin()) $('#ad').onclick = adminModal;
   if (!isStandalone()) $('#ins').onclick = installApp;
+  $('#prefs-btn').onclick = prefsModal;
   $('#io-btn').onclick = importExportModal;
   $('#tut').onclick = () => tutorialModal(0);
   $('#dev').onclick = () => window.open(DEV_LINK, '_blank', 'noopener');

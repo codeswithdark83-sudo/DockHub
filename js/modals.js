@@ -102,7 +102,7 @@ function bmModal(catId, edit) {
     if (b) {
       const from = find(edit.c);
       from.items = from.items.filter(i => i.id !== b.id);
-      find(to).items.push({ id: b.id, title: t, url: u, logo });
+      find(to).items.push({ id: b.id, title: t, url: u, logo, pinned: !!b.pinned });
       announce(`Updated bookmark ${t}`);
     } else {
       find(to).items.push({ ...B(t, u), logo });
@@ -395,4 +395,76 @@ function importExportModal() {
     announce(`Imported ${addedCount} bookmarks`);
     showToast(`Imported ${addedCount} ${addedCount === 1 ? 'bookmark' : 'bookmarks'}`);
   };
+}
+
+function prefsModal() {
+  const accentButtons = Object.values(ACCENTS).map(a => {
+    const color = S.dark ? a.dark : a.light;
+    return `<button type="button" class="accent-btn" data-acc="${esc(a.id)}" aria-pressed="${S.accent === a.id ? 'true' : 'false'}">
+      <span class="accent-swatch" style="background:${color}" aria-hidden="true"></span>
+      <span>${esc(a.name)}</span>
+    </button>`;
+  }).join('');
+
+  const engineOptions = Object.values(SEARCH_ENGINES).map(e =>
+    `<option value="${esc(e.id)}" ${S.searchEngine === e.id ? 'selected' : ''}>${esc(e.name)} (${esc(e.prefix)} prefix)</option>`
+  ).join('');
+
+  openModal(`<h2 id="mod-title">Dock Preferences</h2>
+   <div class="io-section" style="margin-top:0">
+     <h3>Theme accent</h3>
+     <p>Choose a high-contrast accent color for buttons, focus rings, and active markers.</p>
+     <div class="accent-grid">${accentButtons}</div>
+   </div>
+   <div class="io-section">
+     <h3>Default web search</h3>
+     <p>Used when you press Enter in search or click the web search banner. Quick prefixes like <code>gh:</code> or <code>ddg:</code> override this anytime.</p>
+     <label for="pref-se" style="margin-top:0">Default search engine</label>
+     <select id="pref-se">${engineOptions}</select>
+   </div>
+   <div class="io-section">
+     <h3>Clock format</h3>
+     <label class="radio-row"><input id="pref-24" type="checkbox" ${S.clock24 ? 'checked' : ''}><span>Use 24-hour time format</span></label>
+   </div>
+   <div class="mf"><button type="button" class="btn p" data-x>Done</button></div>`);
+
+  $('#mod').querySelectorAll('[data-acc]').forEach(btn => {
+    btn.onclick = () => {
+      S.accent = btn.dataset.acc;
+      savePrefs();
+      $('#mod').querySelectorAll('[data-acc]').forEach(x => x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'));
+      render();
+      showToast('Accent updated: ' + ACCENTS[S.accent].name);
+    };
+  });
+
+  $('#pref-se').onchange = e => {
+    S.searchEngine = e.target.value;
+    savePrefs();
+    render();
+    showToast('Default search: ' + SEARCH_ENGINES[S.searchEngine].name);
+  };
+
+  $('#pref-24').onchange = e => {
+    S.clock24 = !!e.target.checked;
+    savePrefs();
+    updateClock();
+  };
+}
+
+function shortcutsModal() {
+  const rows = [
+    ['Focus search bar', '/'],
+    ['Open domain or search web', 'Enter (in search)'],
+    ['Quick engine search', 'g:  ddg:  p:  b:  gh:  yt:'],
+    ['Reorder focused bookmark or category', 'Alt + Arrow Up / Down'],
+    ['Navigate bookmark menu', 'Arrow Up / Down'],
+    ['Open keyboard shortcuts', '?'],
+    ['Close dialog or menu', 'Esc']
+  ];
+
+  openModal(`<h2 id="mod-title">Keyboard Shortcuts</h2>
+   <p class="note">Use these keys to navigate, search, and reorder your dock without a mouse.</p>
+   <div class="kbd-list">${rows.map(([label, keys]) => `<div class="kbd-row"><span>${esc(label)}</span><kbd>${esc(keys)}</kbd></div>`).join('')}</div>
+   <div class="mf"><button type="button" class="btn p" data-x>Close</button></div>`);
 }

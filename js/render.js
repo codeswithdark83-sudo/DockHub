@@ -1,4 +1,4 @@
-/* DockHub: main dashboard renderer, SVG UI icons, menus and modal helpers */
+/* DockHub: main dashboard renderer, clock, pinned bar, SVG UI icons, menus and modal helpers */
 
 const UI_ICONS = {
   sun: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -12,6 +12,8 @@ const UI_ICONS = {
   dots: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
   edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/></svg>',
+  sortAz: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 17 4 4 4-4M8 3v18M15 5h5l-5 6h5M15 19l2.5-6 2.5 6M15.8 17h3.4"/></svg>',
   external: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
   search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>',
@@ -20,8 +22,24 @@ const UI_ICONS = {
 
 let releaseModalTrap = null;
 
+function formatClockParts() {
+  const now = new Date();
+  const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: !S.clock24 });
+  const date = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return { iso: now.toISOString(), time, date };
+}
+
+function updateClock() {
+  const el = $('#dock-clock');
+  if (!el) return;
+  const { iso, time, date } = formatClockParts();
+  el.setAttribute('datetime', iso);
+  el.innerHTML = `<b>${esc(time)}</b><span>${esc(date)}</span>`;
+}
+
 function render() {
   document.documentElement.dataset.theme = S.dark ? 'dark' : 'light';
+  document.documentElement.dataset.accent = S.accent || 'vermilion';
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', S.dark ? '#111315' : '#F6F5F0');
 
@@ -54,13 +72,20 @@ function render() {
     : S.syncState === 'error' ? 'err'
     : 'ok';
 
+  const clock = formatClockParts();
   const ql = q.trim().toLowerCase();
+  const pinnedList = [];
+  S.cats.forEach(c => c.items.forEach(i => { if (i.pinned) pinnedList.push({ c, i }); }));
+
   let html = '';
   let shown = 0;
 
   html += `<div class="dock-bar">
     <div class="dock-head">
-      <h1 class="dock-title">Personal Dock</h1>
+      <div class="dock-title-row">
+        <h1 class="dock-title">Personal Dock</h1>
+        <time id="dock-clock" class="dock-clock" datetime="${esc(clock.iso)}"><b>${esc(clock.time)}</b><span>${esc(clock.date)}</span></time>
+      </div>
       <div class="dock-meta">
         <span>${S.cats.length} ${S.cats.length === 1 ? 'category' : 'categories'} &middot; ${totalBm} ${totalBm === 1 ? 'bookmark' : 'bookmarks'}</span>
         <span class="sync-pill ${syncCls}"><span class="sync-dot" aria-hidden="true"></span>${esc(syncLabel)}</span>
@@ -70,8 +95,22 @@ function render() {
       ${!ql && S.cats.length > 1 ? `<div class="jump-list" aria-label="Jump to category">${S.cats.map(c => `<button type="button" class="jump-chip" data-jump="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>` : ''}
       ${!ql && S.cats.length ? `<button type="button" class="btn sm" id="toggleAll">${allOpen ? 'Collapse all' : 'Expand all'}</button>` : ''}
       <button type="button" class="btn sm" data-act="importexport">Import / Export</button>
+      <button type="button" class="btn sm" data-act="prefs">Preferences</button>
+      <button type="button" class="btn sm" data-act="shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
     </div>
   </div>`;
+
+  if (!ql && pinnedList.length) {
+    html += `<section class="pin-bar" aria-label="Pinned quick launch">
+      <span class="pin-label">Pinned</span>
+      <div class="pin-list">
+        ${pinnedList.map(({ c, i }) => `<div class="pin-item">
+          <a class="pin-link" href="${esc(i.url)}" target="_blank" rel="noopener">${fav(i.title, i.url, i.logo)}<span>${esc(i.title)}</span></a>
+          <button type="button" class="pin-unpin" data-act="unpin" data-c="${esc(c.id)}" data-b="${esc(i.id)}" aria-label="Unpin ${esc(i.title)}" title="Unpin">&times;</button>
+        </div>`).join('')}
+      </div>
+    </section>`;
+  }
 
   if (S.loadingCloud) {
     html += `<div class="status-banner" role="status"><div class="status-banner-msg"><span>Loading your synced categories and bookmarks from Supabase...</span></div></div>`;
@@ -88,7 +127,8 @@ function render() {
   }
 
   if (ql) {
-    html += `<button type="button" class="web" data-web>${UI_ICONS.search}<span>Search Google for <b>"${esc(q.trim())}"</b></span></button>`;
+    const ws = resolveWebSearch(q.trim());
+    html += `<button type="button" class="web" data-web>${UI_ICONS.search}<span>Search ${esc(ws.engine.name)} for <b>"${esc(ws.query)}"</b></span></button>`;
   }
 
   let gridCards = '';
@@ -107,6 +147,7 @@ function render() {
         <h2 class="ct-wrap"><span class="ct" contenteditable="true" role="textbox" aria-label="Rename category ${esc(c.name)}" spellcheck="false" data-act="title">${esc(c.name)}</span></h2>
         <span class="cnt" aria-label="${c.items.length} bookmarks">${c.items.length}</span>
         <div class="cat-acts">
+          <button type="button" class="dots" data-act="sortcat" aria-label="Sort ${esc(c.name)} alphabetically" title="Sort A-Z" ${c.items.length < 2 ? 'disabled' : ''}>${UI_ICONS.sortAz}</button>
           <button type="button" class="dots" data-act="openall" aria-label="Open all bookmarks in ${esc(c.name)}" title="Open all links" ${c.items.length ? '' : 'disabled'}>${UI_ICONS.external}</button>
           <button type="button" class="dots mv" data-act="catup" aria-label="Move ${esc(c.name)} up" title="Move category up" ${ci === 0 ? 'disabled' : ''}>${UI_ICONS.up}</button>
           <button type="button" class="dots mv" data-act="catdown" aria-label="Move ${esc(c.name)} down" title="Move category down" ${ci === S.cats.length - 1 ? 'disabled' : ''}>${UI_ICONS.down}</button>
@@ -119,7 +160,7 @@ function render() {
           <div class="card" draggable="true" data-b="${esc(i.id)}">
             <a class="card-link" href="${esc(i.url)}" target="_blank" rel="noopener">
               ${fav(i.title, i.url, i.logo)}
-              <div class="nm">${esc(i.title)}<small>${esc(host(i.url))}</small></div>
+              <div class="nm">${esc(i.title)}${i.pinned ? '<span class="card-pin-dot" title="Pinned to Quick Bar" aria-label="Pinned"></span>' : ''}<small>${esc(host(i.url))}</small></div>
             </a>
             <button type="button" class="dots" data-act="menu" aria-label="Actions for ${esc(i.title)}" aria-haspopup="menu" aria-expanded="false">${UI_ICONS.dots}</button>
           </div>`).join('') : '<p class="cat-empty-note">No bookmarks in this category yet.</p>'}
@@ -140,9 +181,10 @@ function render() {
       </div>
     </div>`;
   } else if (ql && !shown) {
+    const ws = resolveWebSearch(q.trim());
     html += `<div class="empty">
       <h2>No bookmarks match "${esc(q.trim())}"</h2>
-      <p>Press Enter to search Google, or clear the filter to view all categories.</p>
+      <p>Press Enter to search ${esc(ws.engine.name)}, or clear the filter to view all categories.</p>
       <button type="button" class="btn" data-act="clearq">Clear search</button>
     </div>`;
   }
@@ -173,7 +215,7 @@ function openModal(h) {
   mod.style.maxWidth = '';
   mod.innerHTML = h;
   $('#ov').classList.add('s');
-  const firstInput = mod.querySelector('input:not([type="file"]):not([type="radio"])');
+  const firstInput = mod.querySelector('input:not([type="file"]):not([type="radio"]):not([type="checkbox"])');
   releaseModalTrap = trapFocus(mod, closeModal, firstInput);
 }
 

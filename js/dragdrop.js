@@ -1,4 +1,4 @@
-/* DockHub: drag-and-drop reordering and dashboard event wiring */
+/* DockHub: drag-and-drop reordering, keyboard shortcuts, and dashboard event wiring */
 
 let dnd = null, armCat = false;
 
@@ -148,14 +148,43 @@ $('#root').addEventListener('click', e => {
           announce(ok ? `Copied URL for ${item.title}` : 'Could not copy URL');
         });
       }
+    } else if (m.dataset.m === 'pin') {
+      const c = find(cid);
+      const item = c && c.items.find(i => i.id === bid);
+      if (item) {
+        item.pinned = !item.pinned;
+        save();
+        closeMenus();
+        render();
+        showToast((item.pinned ? 'Pinned ' : 'Unpinned ') + item.title);
+        announce((item.pinned ? 'Pinned ' : 'Unpinned ') + item.title);
+      } else {
+        closeMenus();
+      }
     } else if (m.dataset.m === 'del') {
       const c = find(cid);
-      const removed = c.items.find(i => i.id === bid);
+      const idx = c.items.findIndex(i => i.id === bid);
+      const removed = idx >= 0 ? cp(c.items[idx]) : null;
       c.items = c.items.filter(i => i.id !== bid);
       save();
       closeMenus();
       render();
-      if (removed) announce(`Deleted bookmark ${removed.title}`);
+      if (removed) {
+        announce(`Deleted bookmark ${removed.title}`);
+        showToast(`Deleted ${removed.title}`, {
+          actionLabel: 'Undo',
+          duration: 5000,
+          onAction: () => {
+            const target = find(cid);
+            if (!target) return;
+            target.items.splice(Math.min(idx, target.items.length), 0, removed);
+            save();
+            render();
+            announce(`Restored bookmark ${removed.title}`);
+            showToast(`Restored ${removed.title}`);
+          }
+        });
+      }
     } else {
       const c = find(cid);
       const idx = c.items.findIndex(i => i.id === bid);
@@ -176,16 +205,31 @@ $('#root').addEventListener('click', e => {
   if (!t) return;
 
   if (t.dataset.web !== undefined) {
-    window.open('https://www.google.com/search?q=' + encodeURIComponent(q.trim()), '_blank', 'noopener');
+    const ws = resolveWebSearch(q.trim());
+    window.open(ws.url, '_blank', 'noopener');
     return;
   }
 
   const a = t.dataset.act;
   if (a === 'newcat') { catModal(); return; }
   if (a === 'importexport') { importExportModal(); return; }
+  if (a === 'prefs') { prefsModal(); return; }
+  if (a === 'shortcuts') { shortcutsModal(); return; }
   if (a === 'clearq') { q = ''; $('#q').value = ''; render(); $('#q').focus(); return; }
   if (a === 'retry-sync') { if (typeof pushNow === 'function') pushNow(true); return; }
   if (a === 'dismiss-err') { S.syncError = ''; render(); return; }
+  if (a === 'unpin') {
+    const c = find(t.dataset.c);
+    const item = c && c.items.find(i => i.id === t.dataset.b);
+    if (item) {
+      item.pinned = false;
+      save();
+      render();
+      showToast('Unpinned ' + item.title);
+      announce('Unpinned ' + item.title);
+    }
+    return;
+  }
 
   const catEl = e.target.closest('.cat');
   const c = catEl ? find(catEl.dataset.c) : null;
@@ -196,12 +240,14 @@ $('#root').addEventListener('click', e => {
     e.stopPropagation();
     const card = t.closest('.card');
     const idx = c.items.findIndex(i => i.id === card.dataset.b);
+    const item = c.items[idx];
     t.classList.add('o');
     t.setAttribute('aria-expanded', 'true');
     const m = document.createElement('div');
     m.className = 'menu';
     m.setAttribute('role', 'menu');
     m.innerHTML = `<button type="button" role="menuitem" data-m="edit">${UI_ICONS.edit}<span>Edit</span></button>
+      <button type="button" role="menuitem" data-m="pin">${UI_ICONS.pin}<span>${item && item.pinned ? 'Unpin' : 'Pin to Quick Bar'}</span></button>
       <button type="button" role="menuitem" data-m="copy">${UI_ICONS.copy}<span>Copy URL</span></button>
       <button type="button" role="menuitem" data-m="up" ${idx <= 0 ? 'disabled' : ''}>${UI_ICONS.up}<span>Move up</span></button>
       <button type="button" role="menuitem" data-m="down" ${idx >= c.items.length - 1 ? 'disabled' : ''}>${UI_ICONS.down}<span>Move down</span></button>
@@ -226,6 +272,14 @@ $('#root').addEventListener('click', e => {
     bmModal(c.id);
   } else if (a === 'openall') {
     confirmOpenAll(c);
+  } else if (a === 'sortcat') {
+    if (c.items.length > 1) {
+      c.items.sort((x, y) => x.title.localeCompare(y.title, undefined, { sensitivity: 'base' }));
+      save();
+      render();
+      showToast(`Sorted ${c.name} A-Z`);
+      announce(`Sorted ${c.name} alphabetically`);
+    }
   } else if (a === 'catup' || a === 'catdown') {
     const idx = S.cats.findIndex(x => x === c);
     const to = a === 'catup' ? idx - 1 : idx + 1;
@@ -237,10 +291,23 @@ $('#root').addEventListener('click', e => {
     }
   } else if (a === 'delcat') {
     if (!c.items.length) {
+      const idx = S.cats.indexOf(c);
+      const removedCat = cp(c);
       S.cats = S.cats.filter(x => x !== c);
       save();
       render();
-      announce(`Deleted category ${c.name}`);
+      announce(`Deleted category ${removedCat.name}`);
+      showToast(`Deleted ${removedCat.name}`, {
+        actionLabel: 'Undo',
+        duration: 5000,
+        onAction: () => {
+          S.cats.splice(Math.min(idx, S.cats.length), 0, removedCat);
+          save();
+          render();
+          announce(`Restored category ${removedCat.name}`);
+          showToast(`Restored ${removedCat.name}`);
+        }
+      });
     } else {
       confirmDeleteCategory(c);
     }
@@ -253,6 +320,47 @@ $('#root').addEventListener('keydown', e => {
     e.target.blur();
     return;
   }
+
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const card = e.target.closest('.card');
+    if (card) {
+      e.preventDefault();
+      const cid = card.closest('.cat').dataset.c;
+      const bid = card.dataset.b;
+      const c = find(cid);
+      const idx = c.items.findIndex(i => i.id === bid);
+      const dir = (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 1;
+      const to = idx + dir;
+      if (to >= 0 && to < c.items.length) {
+        [c.items[idx], c.items[to]] = [c.items[to], c.items[idx]];
+        save();
+        render();
+        const moved = document.querySelector(`.card[data-b="${bid}"] .card-link`);
+        if (moved) moved.focus();
+        announce(`Moved ${c.items[to].title} ${dir < 0 ? 'up' : 'down'}`);
+      }
+      return;
+    }
+
+    const catEl = e.target.closest('.cat');
+    if (catEl && !e.target.isContentEditable) {
+      e.preventDefault();
+      const cid = catEl.dataset.c;
+      const idx = S.cats.findIndex(x => x.id === cid);
+      const dir = (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 1;
+      const to = idx + dir;
+      if (to >= 0 && to < S.cats.length) {
+        [S.cats[idx], S.cats[to]] = [S.cats[to], S.cats[idx]];
+        save();
+        render();
+        const movedBtn = document.querySelector(`.cat[data-c="${cid}"] .ci`);
+        if (movedBtn) movedBtn.focus();
+        announce(`Moved category ${S.cats[to].name} ${dir < 0 ? 'up' : 'down'}`);
+      }
+      return;
+    }
+  }
+
   const menu = e.target.closest('.menu');
   if (menu) {
     const items = [...menu.querySelectorAll('button:not([disabled])')];
@@ -294,10 +402,16 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if ($('#ov').classList.contains('s')) closeModal();
     closeMenus();
+    return;
   }
-  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
+  const inField = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+  if (inField) return;
+  if (e.key === '/') {
     e.preventDefault();
     $('#q').focus();
+  } else if (e.key === '?' && !$('#ov').classList.contains('s') && !$('#gate').classList.contains('show')) {
+    e.preventDefault();
+    shortcutsModal();
   }
 });
 
@@ -310,6 +424,6 @@ $('#q').addEventListener('keydown', e => {
   if (e.key === 'Enter' && q.trim()) {
     const ql = q.trim();
     if (/^[\w-]+(\.[\w-]+)+/.test(ql) && !/\s/.test(ql)) window.open(norm(ql), '_blank', 'noopener');
-    else window.open('https://www.google.com/search?q=' + encodeURIComponent(ql), '_blank', 'noopener');
+    else window.open(resolveWebSearch(ql).url, '_blank', 'noopener');
   }
 });

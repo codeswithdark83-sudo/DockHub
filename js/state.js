@@ -1,4 +1,4 @@
-/* DockHub: app state, defaults and localStorage persistence */
+/* DockHub: app state, defaults, user preferences and localStorage persistence */
 
 const B = (t, u) => ({ id: uid(), title: t, url: u });
 const DEF = [
@@ -7,13 +7,36 @@ const DEF = [
   { id: uid(), name: 'Social Media', icon: 'svg:message', open: true, items: [B('X', 'https://x.com'), B('LinkedIn', 'https://linkedin.com'), B('Reddit', 'https://reddit.com'), B('Instagram', 'https://instagram.com')] },
   { id: uid(), name: 'Work / Dev', icon: 'svg:terminal', open: true, items: [B('GitHub', 'https://github.com'), B('Stack Overflow', 'https://stackoverflow.com'), B('Notion', 'https://notion.so'), B('Figma', 'https://figma.com')] }
 ];
+
+const SEARCH_ENGINES = {
+  google: { id: 'google', name: 'Google', prefix: 'g:', url: q => 'https://www.google.com/search?q=' + encodeURIComponent(q) },
+  ddg: { id: 'ddg', name: 'DuckDuckGo', prefix: 'ddg:', url: q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q) },
+  perplexity: { id: 'perplexity', name: 'Perplexity', prefix: 'p:', url: q => 'https://www.perplexity.ai/search?q=' + encodeURIComponent(q) },
+  bing: { id: 'bing', name: 'Bing', prefix: 'b:', url: q => 'https://www.bing.com/search?q=' + encodeURIComponent(q) },
+  github: { id: 'github', name: 'GitHub', prefix: 'gh:', url: q => 'https://github.com/search?q=' + encodeURIComponent(q) },
+  youtube: { id: 'youtube', name: 'YouTube', prefix: 'yt:', url: q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) }
+};
+
+const ACCENTS = {
+  vermilion: { id: 'vermilion', name: 'Vermilion', dark: '#F07040', light: '#B93B14' },
+  cobalt: { id: 'cobalt', name: 'Cobalt', dark: '#609BFF', light: '#1D4ED8' },
+  forest: { id: 'forest', name: 'Forest', dark: '#34D399', light: '#0F766E' },
+  amber: { id: 'amber', name: 'Amber', dark: '#F59E0B', light: '#9A4800' }
+};
+
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const cp = o => JSON.parse(JSON.stringify(o));
 
+const PREFS_KEY = 'dockhub_prefs';
+const savedPrefs = rd(PREFS_KEY) || {};
+
 let S = {
   cats: cp(DEF),
   dark: true,
+  accent: ACCENTS[savedPrefs.accent] ? savedPrefs.accent : 'vermilion',
+  searchEngine: SEARCH_ENGINES[savedPrefs.searchEngine] ? savedPrefs.searchEngine : 'google',
+  clock24: !!savedPrefs.clock24,
   user: null,
   syncState: 'local',
   syncError: '',
@@ -35,4 +58,22 @@ const save = () => {
   wr(dk(S.user), { cats: S.cats, dark: S.dark });
   sync();
 };
+const savePrefs = () => {
+  wr(PREFS_KEY, { accent: S.accent, searchEngine: S.searchEngine, clock24: S.clock24 });
+};
+
+function resolveWebSearch(raw) {
+  const txt = String(raw || '').trim();
+  for (const eng of Object.values(SEARCH_ENGINES)) {
+    const rx = new RegExp('^' + eng.prefix.replace(':', '\\:') + '\\s*(.+)$', 'i');
+    const m = txt.match(rx);
+    if (m && m[1].trim()) {
+      const term = m[1].trim();
+      return { engine: eng, query: term, url: eng.url(term) };
+    }
+  }
+  const active = SEARCH_ENGINES[S.searchEngine] || SEARCH_ENGINES.google;
+  return { engine: active, query: txt, url: active.url(txt) };
+}
+
 load(null);

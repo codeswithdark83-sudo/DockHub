@@ -16,7 +16,8 @@ function announce(msg) {
 }
 
 let toastTimer = null;
-function showToast(msg) {
+function showToast(msg, opts) {
+  const { actionLabel = '', onAction = null, duration = 2800 } = opts || {};
   let el = $('#dock-toast');
   if (!el) {
     el = document.createElement('div');
@@ -25,10 +26,20 @@ function showToast(msg) {
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
   }
-  el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>${esc(msg)}</span>`;
+  el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>${esc(msg)}</span>${actionLabel ? `<button type="button" class="toast-btn" id="toast-act">${esc(actionLabel)}</button>` : ''}`;
   el.hidden = false;
+  if (actionLabel && typeof onAction === 'function') {
+    const actBtn = $('#toast-act');
+    if (actBtn) {
+      actBtn.onclick = () => {
+        clearTimeout(toastTimer);
+        el.hidden = true;
+        onAction();
+      };
+    }
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  toastTimer = setTimeout(() => { el.hidden = true; }, duration);
 }
 
 async function copyText(text) {
