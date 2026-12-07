@@ -16,7 +16,7 @@ Plain HTML, CSS and JS. Zero dependencies. No build step.
 
 [Live Demo](#-live-demo) | [How to Use](#-how-to-use) | [Uses & Advantages](#-uses--advantages) | [Features](#-features) | [Tech Stack](#-tech-stack) | [Getting Started](#-getting-started)
 
-![Version](https://img.shields.io/badge/version-1.0.0-F07040)
+![Version](https://img.shields.io/badge/version-2.0.0-F07040)
 
 </div>
 

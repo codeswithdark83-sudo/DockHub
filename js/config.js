@@ -1,6 +1,6 @@
 /* DockHub: app constants and Supabase configuration */
 
-const VERSION='1.0.0';
+const VERSION='2.0.0';
 const DEV_LINK='https://codeswithdark.vercel.app/';
 /* ---- SUPABASE CONFIG: paste your project values (Project Settings > API) ---- */
 const SUPABASE_URL='https://rtdhwjkpdowprwwpoord.supabase.co';
