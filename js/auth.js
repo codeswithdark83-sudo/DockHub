@@ -76,8 +76,10 @@ async function applyUser(u) {
     }
     S.loadingCloud = false;
     S.syncState = 'synced';
+    loadRecent(u);
     wr(dk(u), { cats: S.cats, dark: S.dark });
     render();
+    if (typeof consumePendingQuickAdd === 'function') consumePendingQuickAdd();
     maybeStartTutorial(isNewAccount);
     return;
   } catch (e) {

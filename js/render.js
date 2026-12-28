@@ -73,9 +73,13 @@ function render() {
     : 'ok';
 
   const clock = formatClockParts();
-  const ql = q.trim().toLowerCase();
+  const ql = q.trim().toLowerCase().replace(/^#/, '');
   const pinnedList = [];
   S.cats.forEach(c => c.items.forEach(i => { if (i.pinned) pinnedList.push({ c, i }); }));
+  const recentList = getRecentItems();
+  const allTags = getAllTags();
+  if (activeTag && !allTags.some(([t]) => t === activeTag)) activeTag = '';
+  const filtering = !!(ql || activeTag);
 
   let html = '';
   let shown = 0;
@@ -92,22 +96,44 @@ function render() {
       <time id="dock-clock" class="dock-clock" datetime="${esc(clock.iso)}"><b>${esc(clock.time)}</b><span>${esc(clock.date)}</span></time>
     </div>
     <div class="dock-tools">
-      ${!ql && S.cats.length > 1 ? `<div class="jump-list" aria-label="Jump to category">${S.cats.map(c => `<button type="button" class="jump-chip" data-jump="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>` : ''}
-      ${!ql && S.cats.length ? `<button type="button" class="btn sm" id="toggleAll">${allOpen ? 'Collapse all' : 'Expand all'}</button>` : ''}
+      ${!filtering && S.cats.length > 1 ? `<div class="jump-list" aria-label="Jump to category">${S.cats.map(c => `<button type="button" class="jump-chip" data-jump="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>` : ''}
+      ${!filtering && S.cats.length ? `<button type="button" class="btn sm" id="toggleAll">${allOpen ? 'Collapse all' : 'Expand all'}</button>` : ''}
       <button type="button" class="btn sm" data-act="importexport">Import / Export</button>
       <button type="button" class="btn sm" data-act="prefs">Preferences</button>
       <button type="button" class="btn sm" data-act="shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
     </div>
   </div>`;
 
-  if (!ql && pinnedList.length) {
+  if (!filtering && pinnedList.length) {
     html += `<section class="pin-bar" aria-label="Pinned quick launch">
       <span class="pin-label">Pinned</span>
       <div class="pin-list">
         ${pinnedList.map(({ c, i }) => `<div class="pin-item">
-          <a class="pin-link" href="${esc(i.url)}" target="_blank" rel="noopener">${fav(i.title, i.url, i.logo)}<span>${esc(i.title)}</span></a>
+          <a class="pin-link" href="${esc(i.url)}" target="_blank" rel="noopener" data-bm-id="${esc(i.id)}">${fav(i.title, i.url, i.logo)}<span>${esc(i.title)}</span></a>
           <button type="button" class="pin-unpin" data-act="unpin" data-c="${esc(c.id)}" data-b="${esc(i.id)}" aria-label="Unpin ${esc(i.title)}" title="Unpin">&times;</button>
         </div>`).join('')}
+      </div>
+    </section>`;
+  }
+
+  if (!filtering && recentList.length) {
+    html += `<section class="recent-bar" aria-label="Recently used links">
+      <span class="pin-label">Recent</span>
+      <div class="pin-list">
+        ${recentList.map(({ i }) => `<div class="pin-item">
+          <a class="pin-link" href="${esc(i.url)}" target="_blank" rel="noopener" data-bm-id="${esc(i.id)}">${fav(i.title, i.url, i.logo)}<span>${esc(i.title)}</span></a>
+        </div>`).join('')}
+      </div>
+      <button type="button" class="btn sm recent-clear" data-act="clearrecent" aria-label="Clear recent links">Clear</button>
+    </section>`;
+  }
+
+  if (allTags.length) {
+    html += `<section class="tag-bar" aria-label="Filter by tag">
+      <span class="pin-label">Tags</span>
+      <div class="tag-list">
+        <button type="button" class="tag-chip" data-tag="" aria-pressed="${!activeTag ? 'true' : 'false'}">All</button>
+        ${allTags.map(([t, count]) => `<button type="button" class="tag-chip" data-tag="${esc(t)}" aria-pressed="${activeTag === t ? 'true' : 'false'}">#${esc(t)} <span class="tag-cnt">${count}</span></button>`).join('')}
       </div>
     </section>`;
   }
@@ -133,11 +159,19 @@ function render() {
 
   let gridCards = '';
   S.cats.forEach((c, ci) => {
-    const its = ql ? c.items.filter(i => (i.title + ' ' + host(i.url)).toLowerCase().includes(ql)) : c.items;
-    if (ql && !its.length) return;
+    const its = filtering ? c.items.filter(i => {
+      const tags = Array.isArray(i.tags) ? i.tags : [];
+      if (activeTag && !tags.includes(activeTag)) return false;
+      if (ql) {
+        const hay = (i.title + ' ' + host(i.url) + ' ' + tags.join(' ')).toLowerCase();
+        if (!hay.includes(ql)) return false;
+      }
+      return true;
+    }) : c.items;
+    if (filtering && !its.length) return;
     shown++;
     const idxStr = String(ci + 1).padStart(2, '0');
-    const isOpen = !!(c.open || ql);
+    const isOpen = !!(c.open || filtering);
     const bodyId = 'cat-body-' + c.id;
     gridCards += `<section class="cat ${isOpen ? '' : 'closed'}" id="cat-${esc(c.id)}" data-c="${esc(c.id)}" draggable="true">
       <div class="ch">
@@ -158,9 +192,9 @@ function render() {
       <div class="body" id="${esc(bodyId)}"><div><div class="items">
         ${its.length ? its.map(i => `
           <div class="card" draggable="true" data-b="${esc(i.id)}">
-            <a class="card-link" href="${esc(i.url)}" target="_blank" rel="noopener">
+            <a class="card-link" href="${esc(i.url)}" target="_blank" rel="noopener" data-bm-id="${esc(i.id)}">
               ${fav(i.title, i.url, i.logo)}
-              <div class="nm">${esc(i.title)}${i.pinned ? '<span class="card-pin-dot" title="Pinned to Quick Bar" aria-label="Pinned"></span>' : ''}<small>${esc(host(i.url))}</small></div>
+              <div class="nm">${esc(i.title)}${i.pinned ? '<span class="card-pin-dot" title="Pinned to Quick Bar" aria-label="Pinned"></span>' : ''}<small>${esc(host(i.url))}</small>${Array.isArray(i.tags) && i.tags.length ? `<div class="card-tags">${i.tags.slice(0, 3).map(t => `<span class="tag-pill">#${esc(t)}</span>`).join('')}</div>` : ''}</div>
             </a>
             <button type="button" class="dots" data-act="menu" aria-label="Actions for ${esc(i.title)}" aria-haspopup="menu" aria-expanded="false">${UI_ICONS.dots}</button>
           </div>`).join('') : '<p class="cat-empty-note">No bookmarks in this category yet.</p>'}
@@ -180,16 +214,16 @@ function render() {
         <button type="button" class="btn" data-act="importexport">Import bookmarks</button>
       </div>
     </div>`;
-  } else if (ql && !shown) {
+  } else if (filtering && !shown) {
     const ws = resolveWebSearch(q.trim());
     html += `<div class="empty">
-      <h2>No bookmarks match "${esc(q.trim())}"</h2>
-      <p>Press Enter to search ${esc(ws.engine.name)}, or clear the filter to view all categories.</p>
-      <button type="button" class="btn" data-act="clearq">Clear search</button>
+      <h2>No bookmarks match${ql ? ` "${esc(q.trim())}"` : ''}${activeTag ? ` #${esc(activeTag)}` : ''}</h2>
+      <p>${ql ? `Press Enter to search ${esc(ws.engine.name)}, or clear the filters to view all categories.` : 'Clear the selected tag filter to view all bookmarks.'}</p>
+      <button type="button" class="btn" data-act="clearq">Clear filters</button>
     </div>`;
   }
 
-  if (!ql) {
+  if (!filtering) {
     html += `<section class="guide-sec" aria-labelledby="guide-title">
       <div class="guide-head">
         <div>

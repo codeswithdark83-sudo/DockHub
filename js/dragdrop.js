@@ -1,6 +1,35 @@
-/* DockHub: drag-and-drop reordering, keyboard shortcuts, and dashboard event wiring */
+/* DockHub: desktop & touch drag-and-drop reordering, tags, recent tracking, and keyboard shortcuts */
 
 let dnd = null, armCat = false;
+let tdnd = null, suppressClickUntil = 0;
+
+function moveBookmark(srcCatId, bmId, destCatId, targetBmId, after) {
+  const src = find(srcCatId);
+  const item = src && src.items.find(i => i.id === bmId);
+  const dest = find(destCatId);
+  if (!item || !dest) return false;
+  src.items = src.items.filter(i => i.id !== bmId);
+  let idx = dest.items.length;
+  if (targetBmId && targetBmId !== bmId) {
+    const foundIdx = dest.items.findIndex(i => i.id === targetBmId);
+    if (foundIdx >= 0) idx = after ? foundIdx + 1 : foundIdx;
+  }
+  dest.items.splice(idx, 0, item);
+  return true;
+}
+
+function moveCategory(srcCatId, targetCatId, after) {
+  if (!targetCatId || srcCatId === targetCatId) return false;
+  const from = S.cats.findIndex(c => c.id === srcCatId);
+  if (from < 0) return false;
+  const item = S.cats[from];
+  S.cats.splice(from, 1);
+  let idx = S.cats.findIndex(c => c.id === targetCatId);
+  if (idx < 0) { S.cats.splice(from, 0, item); return false; }
+  if (after) idx++;
+  S.cats.splice(idx, 0, item);
+  return true;
+}
 
 $('#root').addEventListener('mousedown', e => {
   armCat = !!e.target.closest('.grip');
@@ -60,33 +89,25 @@ $('#root').addEventListener('drop', e => {
   if (dnd.type === 'bm') {
     const destCat = e.target.closest('.cat');
     if (!destCat) { dnd = null; return; }
-    const src = find(dnd.catId);
-    const item = src && src.items.find(i => i.id === dnd.bmId);
-    if (!item) { dnd = null; return; }
-    src.items = src.items.filter(i => i.id !== dnd.bmId);
-    const dest = find(destCat.dataset.c);
     const card = e.target.closest('.card');
-    let idx = dest.items.length;
+    let after = false;
     if (card && card.dataset.b !== dnd.bmId) {
-      idx = dest.items.findIndex(i => i.id === card.dataset.b);
       const r = card.getBoundingClientRect();
-      if ((e.clientX - r.left) > r.width / 2) idx++;
+      after = (e.clientX - r.left) > r.width / 2;
     }
-    dest.items.splice(idx, 0, item);
-    save();
-    render();
+    if (moveBookmark(dnd.catId, dnd.bmId, destCat.dataset.c, card ? card.dataset.b : null, after)) {
+      save();
+      render();
+    }
   } else if (dnd.type === 'cat') {
     const cat = e.target.closest('.cat');
     if (!cat || cat.dataset.c === dnd.catId) { dnd = null; return; }
-    const from = S.cats.findIndex(c => c.id === dnd.catId);
-    const item = S.cats[from];
-    S.cats.splice(from, 1);
-    let idx = S.cats.findIndex(c => c.id === cat.dataset.c);
     const r = cat.getBoundingClientRect();
-    if ((e.clientY - r.top) > r.height / 2) idx++;
-    S.cats.splice(idx, 0, item);
-    save();
-    render();
+    const after = (e.clientY - r.top) > r.height / 2;
+    if (moveCategory(dnd.catId, cat.dataset.c, after)) {
+      save();
+      render();
+    }
   }
   dnd = null;
 });
@@ -98,7 +119,179 @@ $('#root').addEventListener('dragend', () => {
   armCat = false;
 });
 
+/* Touch drag-and-drop for phones and touchscreens (260ms long-press on card or category header) */
+function clearTouchVisuals() {
+  document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging'));
+  document.querySelectorAll('.drag-over').forEach(x => x.classList.remove('drag-over', 'drag-after'));
+  document.body.classList.remove('touch-dnd-active');
+  if (tdnd && tdnd.ghost) tdnd.ghost.remove();
+}
+
+function activateTouchDrag(state) {
+  state.active = true;
+  const el = state.el;
+  const rect = el.getBoundingClientRect();
+  const ghost = el.cloneNode(true);
+  ghost.classList.add('touch-ghost');
+  ghost.style.width = rect.width + 'px';
+  ghost.style.left = rect.left + 'px';
+  ghost.style.top = rect.top + 'px';
+  document.body.appendChild(ghost);
+  document.body.classList.add('touch-dnd-active');
+  el.classList.add('dragging');
+  state.ghost = ghost;
+  state.offX = state.startX - rect.left;
+  state.offY = state.startY - rect.top;
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+}
+
+$('#root').addEventListener('touchstart', e => {
+  if (!e.touches || e.touches.length !== 1) return;
+  if (e.target.closest('.menu, button, input, select, [contenteditable="true"]')) return;
+  const touch = e.touches[0];
+  const card = e.target.closest('.card');
+  const grip = e.target.closest('.grip');
+  const catHeader = e.target.closest('.ch');
+  if (!card && !grip && !catHeader) return;
+
+  const state = {
+    type: card ? 'bm' : 'cat',
+    el: card || e.target.closest('.cat'),
+    catId: e.target.closest('.cat').dataset.c,
+    bmId: card ? card.dataset.b : null,
+    startX: touch.clientX,
+    startY: touch.clientY,
+    lastX: touch.clientX,
+    lastY: touch.clientY,
+    active: false,
+    ghost: null,
+    targetCatId: null,
+    targetBmId: null,
+    after: false,
+    timer: null
+  };
+
+  if (grip) {
+    activateTouchDrag(state);
+  } else {
+    state.timer = setTimeout(() => {
+      if (tdnd === state && !state.active) activateTouchDrag(state);
+    }, 260);
+  }
+  tdnd = state;
+}, { passive: true });
+
+$('#root').addEventListener('touchmove', e => {
+  if (!tdnd || !e.touches || !e.touches.length) return;
+  const touch = e.touches[0];
+  tdnd.lastX = touch.clientX;
+  tdnd.lastY = touch.clientY;
+
+  if (!tdnd.active) {
+    if (Math.hypot(touch.clientX - tdnd.startX, touch.clientY - tdnd.startY) > 8) {
+      clearTimeout(tdnd.timer);
+      tdnd = null;
+    }
+    return;
+  }
+
+  e.preventDefault();
+  if (tdnd.ghost) {
+    tdnd.ghost.style.left = (touch.clientX - tdnd.offX) + 'px';
+    tdnd.ghost.style.top = (touch.clientY - tdnd.offY) + 'px';
+  }
+
+  if (touch.clientY < 75) window.scrollBy(0, -10);
+  else if (touch.clientY > window.innerHeight - 75) window.scrollBy(0, 10);
+
+  document.querySelectorAll('.drag-over').forEach(x => x.classList.remove('drag-over', 'drag-after'));
+  const under = document.elementFromPoint(touch.clientX, touch.clientY);
+  if (!under) return;
+
+  if (tdnd.type === 'bm') {
+    const targetCat = under.closest('.cat');
+    const targetCard = under.closest('.card');
+    if (targetCat) {
+      tdnd.targetCatId = targetCat.dataset.c;
+      if (targetCard && targetCard.dataset.b !== tdnd.bmId) {
+        const r = targetCard.getBoundingClientRect();
+        tdnd.targetBmId = targetCard.dataset.b;
+        tdnd.after = (touch.clientX - r.left) > r.width / 2;
+        targetCard.classList.add('drag-over');
+        targetCard.classList.toggle('drag-after', tdnd.after);
+      } else {
+        tdnd.targetBmId = null;
+        tdnd.after = false;
+      }
+    }
+  } else {
+    const targetCat = under.closest('.cat');
+    if (targetCat && targetCat.dataset.c !== tdnd.catId) {
+      const r = targetCat.getBoundingClientRect();
+      tdnd.targetCatId = targetCat.dataset.c;
+      tdnd.after = (touch.clientY - r.top) > r.height / 2;
+      targetCat.classList.add('drag-over');
+      targetCat.classList.toggle('drag-after', tdnd.after);
+    }
+  }
+}, { passive: false });
+
+function finishTouchDrag() {
+  if (!tdnd) return;
+  clearTimeout(tdnd.timer);
+  const state = tdnd;
+  tdnd = null;
+  if (!state.active) return;
+
+  suppressClickUntil = Date.now() + 400;
+  clearTouchVisuals();
+
+  if (state.type === 'bm' && state.targetCatId) {
+    if (moveBookmark(state.catId, state.bmId, state.targetCatId, state.targetBmId, state.after)) {
+      save();
+      render();
+      announce('Reordered bookmark');
+    }
+  } else if (state.type === 'cat' && state.targetCatId) {
+    if (moveCategory(state.catId, state.targetCatId, state.after)) {
+      save();
+      render();
+      announce('Reordered category');
+    }
+  }
+}
+
+$('#root').addEventListener('touchend', finishTouchDrag);
+$('#root').addEventListener('touchcancel', () => {
+  if (!tdnd) return;
+  clearTimeout(tdnd.timer);
+  clearTouchVisuals();
+  tdnd = null;
+});
+
 $('#root').addEventListener('click', e => {
+  if (Date.now() < suppressClickUntil) {
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
+
+  const linkEl = e.target.closest('a[data-bm-id]');
+  if (linkEl && !e.target.closest('[data-act="menu"]')) {
+    recordRecent(linkEl.dataset.bmId);
+    setTimeout(() => render(), 60);
+    return;
+  }
+
+  const tagBtn = e.target.closest('[data-tag]');
+  if (tagBtn) {
+    closeMenus();
+    const nextTag = tagBtn.dataset.tag;
+    activeTag = activeTag === nextTag ? '' : nextTag;
+    render();
+    return;
+  }
+
   const jumpBtn = e.target.closest('[data-jump]');
   if (jumpBtn) {
     closeMenus();
@@ -216,7 +409,8 @@ $('#root').addEventListener('click', e => {
   if (a === 'prefs') { prefsModal(); return; }
   if (a === 'shortcuts') { shortcutsModal(); return; }
   if (a === 'toggleguide') { S.showGuide = !S.showGuide; savePrefs(); render(); return; }
-  if (a === 'clearq') { q = ''; $('#q').value = ''; render(); $('#q').focus(); return; }
+  if (a === 'clearrecent') { clearRecent(); render(); showToast('Cleared recent links'); return; }
+  if (a === 'clearq') { q = ''; activeTag = ''; $('#q').value = ''; render(); $('#q').focus(); return; }
   if (a === 'retry-sync') { if (typeof pushNow === 'function') pushNow(true); return; }
   if (a === 'dismiss-err') { S.syncError = ''; render(); return; }
   if (a === 'unpin') {

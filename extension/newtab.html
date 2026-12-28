@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DockHub New Tab</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #111315;
+    color: #F4F3EE;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid;
+    place-items: center;
+  }
+  .wrap {
+    text-align: center;
+    padding: 20px;
+  }
+  .wrap p {
+    color: #A1A7B3;
+    font-size: 13px;
+    margin: 10px 0 14px;
+  }
+  .btn {
+    display: inline-block;
+    padding: 9px 14px;
+    border-radius: 6px;
+    background: #F07040;
+    color: #111315;
+    font-weight: 600;
+    font-size: 13px;
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Opening DockHub</h1>
+  <p id="msg">Loading your configured startpage...</p>
+  <a id="fallback" class="btn" href="https://dock-hub.vercel.app">Open DockHub</a>
+</main>
+<script src="newtab.js"></script>
+</body>
+</html>

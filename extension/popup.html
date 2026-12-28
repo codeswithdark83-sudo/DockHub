@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save to DockHub</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="hdr">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        <path d="M14 17.5h7M17.5 14v7"/>
+      </svg>
+    </span>
+    <span>DockHub</span>
+  </div>
+  <div class="hdr-acts">
+    <button type="button" class="btn sm" id="open-dock">Open Dock</button>
+    <button type="button" class="btn sm" id="toggle-settings" aria-expanded="false" aria-controls="settings-panel">Settings</button>
+  </div>
+</header>
+
+<main class="main">
+  <section id="save-panel">
+    <h1 class="title">Save current page</h1>
+    <div id="status" class="status" role="status" hidden></div>
+    <div id="err" class="err" role="alert"></div>
+
+    <label for="bm-url">URL</label>
+    <input id="bm-url" type="url" placeholder="https://example.com">
+
+    <label for="bm-title">Title</label>
+    <input id="bm-title" type="text" placeholder="Page title">
+
+    <label for="bm-tags">Tags (optional, comma-separated)</label>
+    <input id="bm-tags" type="text" placeholder="e.g. dev, docs">
+
+    <div id="cat-wrap" hidden>
+      <label for="bm-cat">Category</label>
+      <select id="bm-cat"></select>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn p" id="save-btn">Save to DockHub</button>
+      <button type="button" class="btn" id="open-prefill">Open in DockHub</button>
+    </div>
+    <p id="mode-note" class="note"></p>
+  </section>
+
+  <section id="settings-panel" class="settings" hidden>
+    <h2>Extension Settings</h2>
+    <label for="dock-url">DockHub URL (New Tab &amp; Quick Save)</label>
+    <input id="dock-url" type="url" placeholder="https://dock-hub.vercel.app">
+    <button type="button" class="btn sm" id="save-url" style="margin-top:8px">Save URL</button>
+
+    <div class="divider"></div>
+
+    <div id="auth-signed-out">
+      <h3>Direct Cloud Sync (optional)</h3>
+      <p class="note">Sign in with your DockHub email and password to save bookmarks directly without opening a tab.</p>
+      <label for="auth-email">Email</label>
+      <input id="auth-email" type="email" autocomplete="email">
+      <label for="auth-pass">Password</label>
+      <input id="auth-pass" type="password" autocomplete="current-password">
+      <div id="auth-err" class="err" role="alert"></div>
+      <button type="button" class="btn p" id="auth-login" style="width:100%;margin-top:10px">Sign in</button>
+    </div>
+
+    <div id="auth-signed-in" hidden>
+      <h3>Signed in</h3>
+      <p id="auth-user" class="note"></p>
+      <button type="button" class="btn sm" id="auth-logout">Sign out</button>
+    </div>
+  </section>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

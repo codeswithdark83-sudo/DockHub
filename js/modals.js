@@ -1,18 +1,23 @@
 /* DockHub: add / edit bookmark, category, import/export, and confirmation modals */
 
-function bmModal(catId, edit) {
+function bmModal(catId, edit, prefill) {
   if (!S.cats.length) { catModal(); return; }
   const b = edit ? find(edit.c).items.find(i => i.id === edit.b) : null;
   const cur = edit ? edit.c : (catId || S.cats[0].id);
+  const initUrl = b ? b.url : (prefill && prefill.url ? prefill.url : '');
+  const initTitle = b ? b.title : (prefill && prefill.title ? prefill.title : '');
+  const initTags = b && Array.isArray(b.tags) ? b.tags.join(', ') : (prefill && Array.isArray(prefill.tags) ? prefill.tags.join(', ') : '');
   const hasClaudeAI = !!(window.claude && typeof window.claude.use === 'function');
 
   openModal(`<h2 id="mod-title">${b ? 'Edit bookmark' : 'Add bookmark'}</h2>
    <label for="fu">URL</label>
-   <input id="fu" type="url" placeholder="github.com" value="${b ? esc(b.url) : ''}" aria-describedby="fu-err">
+   <input id="fu" type="url" placeholder="github.com" value="${esc(initUrl)}" aria-describedby="fu-err">
    <div class="err" id="fu-err" role="alert"></div>
    <div class="prev" id="pv"></div>
    <label for="ft">Nickname / title (auto-filled from URL)</label>
-   <input id="ft" placeholder="GitHub" value="${b ? esc(b.title) : ''}">
+   <input id="ft" placeholder="GitHub" value="${esc(initTitle)}">
+   <label for="ftags">Tags (optional, comma-separated)</label>
+   <input id="ftags" placeholder="e.g. dev, docs, daily" value="${esc(initTags)}">
    <label for="fl">Custom logo (optional, auto-detected for popular sites)</label>
    <div style="display:flex;gap:8px;align-items:center"><input id="fl" type="file" accept="image/*"><button class="btn" id="rl" type="button">Clear</button></div>
    ${hasClaudeAI ? '<button class="btn" id="ai" type="button" style="width:100%;margin-top:8px">Auto-generate icon for this site</button>' : ''}
@@ -20,7 +25,7 @@ function bmModal(catId, edit) {
    <select id="fc">${S.cats.map(c => `<option value="${esc(c.id)}" ${c.id === cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
    <div class="mf"><button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn p" id="ok">${b ? 'Save changes' : 'Add bookmark'}</button></div>`);
 
-  let touched = !!b;
+  let touched = !!(b || (prefill && prefill.title));
   let logo = b ? b.logo : undefined;
   const fu = $('#fu');
   const ft = $('#ft');
@@ -98,14 +103,18 @@ function bmModal(catId, edit) {
       return;
     }
     const t = ft.value.trim() || nice(u);
+    const tags = parseTags($('#ftags').value);
     const to = $('#fc').value;
     if (b) {
       const from = find(edit.c);
       from.items = from.items.filter(i => i.id !== b.id);
-      find(to).items.push({ id: b.id, title: t, url: u, logo, pinned: !!b.pinned });
+      const updated = { id: b.id, title: t, url: u, logo, pinned: !!b.pinned };
+      if (tags.length) updated.tags = tags;
+      find(to).items.push(updated);
       announce(`Updated bookmark ${t}`);
     } else {
-      find(to).items.push({ ...B(t, u), logo });
+      const created = { ...B(t, u, tags), logo };
+      find(to).items.push(created);
       announce(`Added bookmark ${t}`);
     }
     save();
@@ -148,17 +157,30 @@ function catModal() {
 
 function confirmDeleteCategory(c) {
   openModal(`<h2 id="mod-title">Delete category</h2>
-    <p class="note">Delete <b>${esc(c.name)}</b> and its ${c.items.length} ${c.items.length === 1 ? 'bookmark' : 'bookmarks'}? This cannot be undone.</p>
+    <p class="note">Delete <b>${esc(c.name)}</b> and its ${c.items.length} ${c.items.length === 1 ? 'bookmark' : 'bookmarks'}? You can undo right after deleting.</p>
     <div class="mf">
       <button type="button" class="btn" data-x>Cancel</button>
       <button type="button" class="btn danger" id="confirm-del">Delete category</button>
     </div>`);
   $('#confirm-del').onclick = () => {
+    const idx = S.cats.indexOf(c);
+    const removedCat = cp(c);
     S.cats = S.cats.filter(x => x !== c);
     save();
     closeModal();
     render();
-    announce(`Deleted category ${c.name}`);
+    announce(`Deleted category ${removedCat.name}`);
+    showToast(`Deleted ${removedCat.name} (${removedCat.items.length})`, {
+      actionLabel: 'Undo',
+      duration: 6000,
+      onAction: () => {
+        S.cats.splice(Math.min(idx, S.cats.length), 0, removedCat);
+        save();
+        render();
+        announce(`Restored category ${removedCat.name}`);
+        showToast(`Restored ${removedCat.name}`);
+      }
+    });
   };
 }
 
@@ -205,7 +227,11 @@ function sanitizeImportedCategories(list) {
       if (!url) continue;
       const title = String(rawItem.title || '').trim().slice(0, 120) || nice(url);
       const logo = typeof rawItem.logo === 'string' && /^data:image\/(png|jpeg|webp|svg\+xml);/i.test(rawItem.logo) ? rawItem.logo : undefined;
-      items.push({ id: uid(), title, url, logo });
+      const tags = parseTags(rawItem.tags);
+      const item = { id: uid(), title, url, logo };
+      if (rawItem.pinned) item.pinned = true;
+      if (tags.length) item.tags = tags;
+      items.push(item);
     }
     out.push({ id: uid(), name, icon, open, items });
   }

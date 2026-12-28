@@ -1,4 +1,4 @@
-/* DockHub: drag-and-drop reordering and move controls */
+/* DockHub: drag-and-drop reordering (desktop + touch) and move controls */
 
 .grip {
   cursor: grab;
@@ -7,6 +7,7 @@
   display: grid;
   place-items: center;
   border-radius: var(--r-sm);
+  touch-action: none;
 }
 
 .grip:hover {
@@ -53,4 +54,20 @@
 
 .cat.drag-over.drag-after {
   box-shadow: inset 0 -2px 0 var(--ac);
+}
+
+.touch-ghost {
+  position: fixed;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0.92;
+  box-shadow: var(--sh);
+  border-color: var(--ac) !important;
+  transform: scale(1.02);
+}
+
+.touch-dnd-active {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
 }

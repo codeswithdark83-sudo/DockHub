@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "DockHub: Quick Save & New Tab",
+  "version": "2.1.0",
+  "description": "Save the current page to DockHub in one click and use DockHub as your new-tab startpage.",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://rtdhwjkpdowprwwpoord.supabase.co/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Save to DockHub",
+    "default_icon": {
+      "192": "icons/icon-192.png"
+    }
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "icons": {
+    "192": "icons/icon-192.png",
+    "512": "icons/icon-512.png"
+  }
+}

@@ -16,7 +16,7 @@ Plain HTML, CSS and JS. Zero dependencies. No build step.
 
 [Live Demo](#-live-demo) | [How to Use](#-how-to-use) | [Uses & Advantages](#-uses--advantages) | [Features](#-features) | [Tech Stack](#-tech-stack) | [Getting Started](#-getting-started)
 
-![Version](https://img.shields.io/badge/version-2.0.0-F07040)
+![Version](https://img.shields.io/badge/version-2.1.0-F07040)
 
 </div>
 
@@ -34,8 +34,8 @@ DockHub is a fast, keyboard-accessible startpage for keeping your favorite websi
 ## How to Use
 
 1. **Organize categories and bookmarks:** Select **Add Category** to create groups, click any category title to edit it inline, or click its icon to pick from geometric SVG and emoji icons. Use **Add Bookmark** to paste any URL; DockHub fills in a title and fetches the site logo or favicon automatically.
-2. **Pin, sort, and manage links:** Open a bookmark's `⋮` menu to **Pin to Quick Bar**, **Copy URL**, **Edit**, **Move up/down**, or **Delete** (with a 5-second **Undo** toast). Category headers let you **Sort A-Z**, **Open all links** (with confirmation), reorder, or collapse sections.
-3. **Search bookmarks or the web:** Press `/` anywhere to focus search. Type to filter bookmarks instantly, enter a domain like `github.com` + `Enter` to open it directly, or prefix queries with `g:`, `ddg:`, `p:`, `b:`, `gh:`, or `yt:` to search a specific engine.
+2. **Pin, tag, sort, and manage links:** Open a bookmark's `⋮` menu to **Pin to Quick Bar**, **Copy URL**, **Edit** (including comma-separated tags), **Move up/down**, or **Delete** (with a 5-second **Undo** toast). Deleting an entire non-empty category also gives a 6-second **Undo** toast. Category headers let you **Sort A-Z**, **Open all links** (with confirmation), reorder, or collapse sections.
+3. **Search, filter, and reopen recent links:** Press `/` anywhere to focus search across titles, domains, and tags, click any pill in the **Tags** strip to filter, reopen your latest clicked bookmarks from the **Recent** strip, enter a domain like `github.com` + `Enter` to open it directly, or prefix queries with `g:`, `ddg:`, `p:`, `b:`, `gh:`, or `yt:` to search a specific engine.
 4. **Customize and back up:** Open **Preferences** to choose an accent color (**Vermilion**, **Cobalt**, **Forest**, **Amber**), set your default search engine, or toggle 24-hour clock format. Use **Import / Export** to download JSON/HTML backups or import Chrome, Edge, and Firefox bookmarks.
 5. **Navigate by keyboard:** Press `Alt + Arrow Up/Down` on any focused bookmark or category to reorder it, press `?` anytime to view the Keyboard Shortcuts reference, and press `Esc` to close dialogs or menus.
 
@@ -49,7 +49,9 @@ DockHub is a fast, keyboard-accessible startpage for keeping your favorite websi
 ### Advantages
 - **Zero build step or ad tracking:** Plain HTML, CSS, and JavaScript with no trackers; your bookmarks live only in your browser or your own Supabase project.
 - **Accessibility and keyboard support:** Verified WCAG AA contrast across dark, light, and all four accent presets, with focus trapping, ARIA live announcements, `prefers-reduced-motion` support, and 44x44px mobile touch targets.
-- **Safe editing and portable backups:** 5-second **Undo** toast on deleted bookmarks and empty categories, plus Merge/Replace JSON and browser HTML import/export.
+- **Safe editing and portable backups:** 5-second **Undo** toast on deleted bookmarks/empty categories and 6-second **Undo** toast when deleting categories with bookmarks, plus Merge/Replace JSON and browser HTML import/export.
+- **Touch & keyboard reordering:** Long-press (260ms) any bookmark card or category header on phones and tablets to drag-and-drop, or press `Alt + Arrow` keys on desktop.
+- **Browser extension (Quick Save & New Tab):** Install the unpacked Chromium Manifest V3 extension from `extension/` to open DockHub on every new tab and save the current page in one click.
 - **Offline-ready PWA:** Network-first Service Worker (`sw.js`) keeps assets fresh online while caching the app shell for offline repeat loads.
 
 ## Features
@@ -58,9 +60,10 @@ DockHub is a fast, keyboard-accessible startpage for keeping your favorite websi
 - **Navbar:** DockHub logo and wordmark on the left, global search in the center (`/` shortcut), and *Add Category*, *Add Bookmark*, theme toggle, and profile avatar on the right.
 - **Dock Utility Bar:** Displays live category and bookmark totals, sync status (`Synced`, `Syncing...`, `Sync error`, or `Local browser storage`), right-aligned live local **Date & Time** clock (12h/24h toggle), quick category jump chips, **Collapse all / Expand all**, **Import / Export**, **Preferences**, and **?** shortcuts button.
 - **Pinned Quick-Launch Bar:** Appears below the utility bar whenever one or more bookmarks are pinned, with direct launch links and 1-click unpin buttons.
+- **Recent Links & Tag Filter Strips:** Tracks your 6 most recently opened bookmarks (`Recent`, with a **Clear** button) and shows a clickable **Tags** filter strip whenever bookmarks have tags.
 - **Category grid:** Responsive multi-column layout on desktop (`> 1140px`), 2-column grid on landscape tablets (`820px - 1140px`), and 1-column stack on portrait tablets and phones (`<= 820px`).
 - **In-app Guide section:** Collapsible **How to Use DockHub, Uses & Advantages** reference panel below the categories (visibility preference persisted locally).
-- **Bookmark cards:** Solid matte tiles with hostname metadata in monospace, pinned dot indicator, brand icon or automatic favicon, and a 3-dot menu (`Edit`, `Pin to Quick Bar`, `Copy URL`, `Move up`, `Move down`, `Delete`).
+- **Bookmark cards:** Solid matte tiles with hostname metadata in monospace, optional tag pills, pinned dot indicator, brand icon or automatic favicon, and a 3-dot menu (`Edit`, `Pin to Quick Bar`, `Copy URL`, `Move up`, `Move down`, `Delete`).
 
 ### Bookmarks
 - **Add / edit modal:** URL validation, nickname, category selector, and live card preview.
@@ -89,9 +92,15 @@ DockHub is a fast, keyboard-accessible startpage for keeping your favorite websi
 - **Admin dashboard** (admin email only): user counts (total, 7-day active, 7-day new, Google OAuth) and user table with CSV export, enforced server-side.
 
 ### Organize & Accessibility
-- **Drag-and-drop & keyboard reordering:** Drag bookmark cards or category headers with the mouse, or press `Alt + Arrow` keys on focused items to reorder with preserved focus.
+- **Drag-and-drop, touch drag, & keyboard reordering:** Drag bookmark cards or category headers with the mouse, long-press (260ms) any bookmark card or category header on phones/tablets to drag-and-drop, or press `Alt + Arrow` keys on focused items to reorder with preserved focus.
 - **Keyboard & touch support:** Full keyboard navigation with visible `:focus-visible` outlines, modal focus trapping, `Escape` dismissal, Arrow-key menu navigation, `?` shortcuts modal, 44x44px mobile touch targets, and Move up / Move down controls.
 - **Mobile bottom bar:** Quick actions for Search, Add Bookmark, Add Category, and Theme toggle respecting device safe areas.
+
+### Browser Extension (`extension/`)
+- Manifest V3 extension for Chrome, Edge, Brave, and other Chromium browsers (`extension/manifest.json`).
+- **New-Tab Override:** Opens your configured DockHub URL (`https://dock-hub.vercel.app` by default, configurable in extension Settings) whenever you open a new tab.
+- **One-Click Save:** Captures the active tab's title, URL, and optional tags; saves directly to Supabase when signed into the extension, or opens DockHub with `#quickadd=...` pre-filled.
+- **Load locally:** Open `chrome://extensions` (or `edge://extensions`), enable **Developer mode**, click **Load unpacked**, and select the `extension` folder.
 
 ### Install as an app (PWA)
 - DockHub is an installable **Progressive Web App**. Open the profile avatar -> **Install app** to trigger the native install prompt on Chromium browsers or see Safari "Add to Home Screen" instructions on iOS.
@@ -142,6 +151,11 @@ dockhub/
 ├── icon-192.png / icon-512.png  # PWA home-screen and maskable icons
 ├── manifest.json         # Web App Manifest (PWA)
 ├── sw.js                 # network-first service worker with offline shell cache
+├── extension/            # Chromium MV3 extension (1-click save + new-tab override)
+│   ├── manifest.json     # MV3 manifest with newtab override and popup action
+│   ├── newtab.html / .js # redirects new tabs to configured DockHub URL
+│   ├── popup.html / .css / .js  # 1-click bookmark saver + extension settings
+│   └── icons/            # 192px and 512px extension icons
 ├── supabase-setup.sql    # database tables, security rules, admin functions
 └── README.md
 ```
